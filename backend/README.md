@@ -72,13 +72,14 @@ Migration `0010` creates the `guides` table, seeds the six guides the app used t
 
 ## Knowledge base (first-aid RAG)
 
-Plain RAG. Migration `0011` creates `kb_chunks` with these columns:
+Plain RAG. Migration `0011` creates `kb_chunks` and `0012` adds its `topic`. The columns are:
 - `id`, a slug;
+- `topic`, the emergency the text belongs to (each topic has two texts: how to recognize it, and what to do);
 - `text`, at most 1,800 characters;
 - `embedding`, 768 numbers;
 - `embedding_model`, the model that produced the vector.
 
-`GET /knowledge` (public) returns every chunk, sorted by id; a database error returns 503. The app saves the list and embeds each question on the phone. It takes the four chunks with the highest cosine similarity and gives them to Apple's on-device model.
+`GET /knowledge` (public) returns every chunk, sorted by id; a database error returns 503. The app saves the list and embeds each question on the phone. It scores every chunk by cosine similarity and groups them by topic (a topic counts with its best chunk). Apple's on-device model picks the best of the top 5 topics, then answers from that topic's chunks plus the next best topic's. Phones without Apple's model use the top topic and show its texts as they are.
 
 When a chunk's text is edited in Supabase, a trigger clears its vector. The app skips chunks without a vector until `load_knowledge` runs again.
 
@@ -89,7 +90,8 @@ The app ships Google's **EmbeddingGemma** (`google/embeddinggemma-300m`), conver
 - The conversion keeps only Latin-script vocabulary and stores 4-bit weights.
 - Questions are embedded with the model's prompts: `task: search result | query: …` for questions and `title: none | text: …` for chunks.
 - The vectors in the database are computed on a Mac by `tools/embed-knowledge`. It uses the app's own `Embedder.swift` and `BPETokenizer.swift`, so they match what the phone computes.
-- On `tools/embedding-model/retrieval_eval.json` (40 everyday questions), EmbeddingGemma finds the right topic first 34 times and in the top 3 39 times. multilingual-e5-small managed 28 and 35, Apple's NLContextualEmbedding 13 and 21.
+- On `tools/embedding-model/retrieval_eval.json` (40 everyday questions), EmbeddingGemma finds the right topic first 34 times and in the top 3 39 times. multilingual-e5-small managed 28 and 35, Apple's NLContextualEmbedding 13 and 21. These questions were used to choose the model.
+- `tools/embedding-model/retrieval_test.json` has 96 more questions written before any tuning. Search alone gets the right topic first 74 times; with Apple's model picking from the top 5 it gets 87 (14 fixed, 1 broken, McNemar p = 0.001).
 
 ### Content
 
@@ -97,7 +99,12 @@ The app ships Google's **EmbeddingGemma** (`google/embeddinggemma-300m`), conver
 
 ```bash
 .venv/bin/python -m scripts.load_knowledge       # insert new chunks, embed the ones without a vector, update the app's knowledge.json
-.venv/bin/python -m scripts.evaluate_retrieval   # how often search finds the right topic
+```
+
+To measure the search with the app's own code (from the repo root, on a Mac with Apple Intelligence; the build command is at the top of `tools/evaluate-rag/main.swift`):
+
+```bash
+/tmp/evaluate-rag   # right topic first, search only and with Apple's model picking
 ```
 
 `load_knowledge` uses `DATABASE_URL` from `.env` (the shared Supabase database) and needs a Mac with Xcode. It never overwrites a chunk that already exists. Run it after changing `knowledge_content.py`; `tests/test_knowledge.py` fails while the app's copy is out of date.
@@ -140,8 +147,8 @@ tests/
 
 | Method | Path | Description | Responses |
 |---|---|---|---|
-| GET | `/users/{user_id}/medical-profile` | Returns the medical profile | 200, 404 |
-| PUT | `/users/{user_id}/medical-profile` | Creates or replaces the whole profile | 200, 404, 422 |
+| GET | `/me/medical-profile` | Returns my medical profile (token required) | 200, 401, 404 |
+| PUT | `/me/medical-profile` | Creates or replaces my whole profile (token required) | 200, 401, 422 |
 | GET | `/lessons` | Ordered lessons with stable UUID and optional emergency guide ID | 200, 503 |
 | GET | `/guides` | Ordered emergency guides with their steps | 200, 503 |
 | GET | `/knowledge` | First-aid chunks and their vectors for the assistant | 200, 503 |
@@ -176,11 +183,11 @@ Medical profiles of people the user looks after who don't use the app (parents, 
 
 | Method | Path | Description | Responses |
 |---|---|---|---|
-| GET | `/users/{user_id}/dependents` | Lists the user's dependents | 200, 404 |
-| POST | `/users/{user_id}/dependents` | Adds a dependent | 201, 404, 409 (more than 10), 422 |
-| GET | `/users/{user_id}/dependents/{dependent_id}` | Returns one dependent | 200, 404 |
-| PUT | `/users/{user_id}/dependents/{dependent_id}` | Replaces a dependent | 200, 404, 422 |
-| DELETE | `/users/{user_id}/dependents/{dependent_id}` | Removes a dependent and its contacts | 204, 404 |
+| GET | `/me/dependents` | Lists my dependents (token required) | 200, 401 |
+| POST | `/me/dependents` | Adds a dependent | 201, 401, 409 (more than 10), 422 |
+| GET | `/me/dependents/{dependent_id}` | Returns one of my dependents | 200, 401, 404 |
+| PUT | `/me/dependents/{dependent_id}` | Replaces one of my dependents | 200, 401, 404, 422 |
+| DELETE | `/me/dependents/{dependent_id}` | Removes one of my dependents and its contacts | 204, 401, 404 |
 
 ```json
 {
