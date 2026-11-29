@@ -17,9 +17,12 @@ private struct AmbulanceStatus: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .top) {
-                AmbulanceStatusBar(ambulance: ambulance)
-                    .padding([.horizontal, .bottom])
-                    .background(.background)
+                // The guides also open without a report, and then there is no ambulance to show
+                if ambulance.isOnTheWay {
+                    AmbulanceStatusBar(ambulance: ambulance)
+                        .padding([.horizontal, .bottom])
+                        .background(.background)
+                }
             }
             .onAppear { isVisible = true }
             .onDisappear { isVisible = false }

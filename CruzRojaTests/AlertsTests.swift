@@ -32,7 +32,7 @@ private actor ExpiredReportService: AlertsServicing {
 }
 
 @MainActor
-struct CruzRojaTestsAlertas {
+struct AlertsTests {
     // Crea el ViewModel con el servicio de prueba y carga los datos de ejemplo
     private func loadedViewModel() async -> AlertsViewModel {
         let viewModel = AlertsViewModel(service: MockAlertsService())
@@ -170,7 +170,7 @@ private final class CountingLocationProvider: LocationProviding {
 
 // Pruebas de los errores en pantalla y de la ubicacion que se usa para filtrar por zona
 @MainActor
-struct CruzRojaTestsAlertasZona {
+struct AlertsZoneTests {
     private let monterrey = CurrentLocation(coordinate: Coordinate(latitude: 25.6516, longitude: -100.2895),
                                             address: nil, accuracyMeters: 10)
 
@@ -263,7 +263,7 @@ private actor ScopedOfficialService: AlertsServicing {
 }
 
 @MainActor
-struct CruzRojaTestsAlertasAlcance {
+struct AlertsScopeTests {
     @Test("Por defecto se muestran las alertas de la zona y se puede cambiar a todo Mexico")
     func switchesBetweenAreaAndAllMexico() async {
         let viewModel = AlertsViewModel(service: ScopedOfficialService())
@@ -295,7 +295,7 @@ private final class FixedSummarizer: AlertsSummarizing {
 }
 
 @MainActor
-struct CruzRojaTestsAlertasResumen {
+struct AlertsSummaryTests {
     private func snapshot(_ alerts: [OfficialAlert], _ reports: [CommunityReport],
                           scope: OfficialAlertScope = .myArea) -> AlertsSnapshot {
         AlertsSnapshot(officialAlerts: alerts, reports: reports, scope: scope)

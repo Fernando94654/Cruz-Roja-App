@@ -13,36 +13,17 @@ struct GuideView: View {
     // Current step, its indicator and the Anterior / Repetir / Siguiente controls
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Paso \(viewModel.stepIndex + 1) de \(viewModel.guide.steps.count)")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                ProgressView(value: Double(viewModel.stepIndex + 1), total: Double(viewModel.guide.steps.count))
-                    .tint(Color.brandRed)
+            // The step only scrolls when it doesn't fit (very large text), so the controls never leave the screen
+            ViewThatFits(in: .vertical) {
+                stepContent
+                ScrollView { stepContent }
             }
-
-            Spacer()
-
-            HStack {
-                Spacer()
-                indicator
-                Spacer()
-            }
-
-            Text(step.title)
-                .font(.brand(28))
-            Text(step.instruction)
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer()
 
             HStack(spacing: 12) {
                 Button {
                     withAnimation { viewModel.previous() }
                 } label: {
-                    Text("Anterior").frame(maxWidth: .infinity).frame(height: 44)
+                    Text("Anterior").lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity).frame(height: 44)
                 }
                 .buttonStyle(.bordered)
                 .disabled(viewModel.isFirstStep)
@@ -53,11 +34,12 @@ struct GuideView: View {
                     Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel("Repetir instrucción")
 
                 Button {
                     withAnimation { viewModel.next() }
                 } label: {
-                    Text("Siguiente").frame(maxWidth: .infinity).frame(height: 44)
+                    Text("Siguiente").lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity).frame(height: 44)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(viewModel.isLastStep)
@@ -83,12 +65,44 @@ struct GuideView: View {
                 Image(systemName: viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .tint(.primary)
+            .accessibilityLabel(viewModel.isMuted ? "Activar voz" : "Silenciar voz")
         }
         .task(id: viewModel.stepIndex) { await viewModel.runStep() }
         .task(id: viewModel.stepIndex) { await viewModel.runBeat() }
         .onAppear { viewModel.start() }
         .onDisappear { viewModel.stop() }
         .sensoryFeedback(.impact(weight: .heavy), trigger: viewModel.beat)
+    }
+
+    private var stepContent: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Paso \(viewModel.stepIndex + 1) de \(viewModel.guide.steps.count)")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                ProgressView(value: Double(viewModel.stepIndex + 1), total: Double(viewModel.guide.steps.count))
+                    .tint(Color.brandRed)
+                    .accessibilityHidden(true)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Spacer()
+                indicator
+                Spacer()
+            }
+
+            Text(step.title)
+                .font(.brand(28))
+                .accessibilityAddTraits(.isHeader)
+            Text(step.instruction)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
     }
 
     // Circle with the step icon, the timer ring and the compression rhythm
@@ -109,6 +123,7 @@ struct GuideView: View {
                     .foregroundStyle(Color.brandRed)
                     .scaleEffect(step.rate != nil && viewModel.beat ? 1.15 : 1)
                     .animation(.easeOut(duration: 0.1), value: viewModel.beat)
+                    .accessibilityHidden(true)
                 if let left = viewModel.secondsLeft {
                     Text(String(format: "%d:%02d", left / 60, left % 60))
                         .font(.title3.monospacedDigit().weight(.semibold))
@@ -121,6 +136,7 @@ struct GuideView: View {
             }
         }
         .frame(width: 190, height: 190)
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -91,7 +91,7 @@ struct DependentProfilesCache: Sendable {
             let data = try JSONEncoder().encode(dependents)
             try data.write(to: file, options: [.atomic, .completeFileProtection])
         } catch {
-            print("Could not cache the dependent profiles: \(error)")
+            Log.cache.error("Could not cache the dependent profiles: \(String(reflecting: error), privacy: .public)")
         }
     }
 

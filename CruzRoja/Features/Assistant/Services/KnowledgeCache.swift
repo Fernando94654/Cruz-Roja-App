@@ -31,7 +31,7 @@ struct KnowledgeCache: Sendable {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(chunks).write(to: file, options: .atomic)
         } catch {
-            print("Could not cache the knowledge base: \(error)")
+            Log.cache.error("Could not cache the knowledge base: \(String(reflecting: error), privacy: .public)")
         }
     }
 }

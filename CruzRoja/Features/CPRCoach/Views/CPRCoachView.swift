@@ -78,6 +78,9 @@ struct CPRCoachView: View {
                         .animation(.snappy, value: viewModel.count)
                     Text(timeText(viewModel.elapsed)).font(.caption.monospacedDigit())
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Compresiones")
+                .accessibilityValue("\(viewModel.count)")
                 Spacer()
                 VStack(spacing: 4) {
                     RateGauge(rate: viewModel.rate, config: viewModel.config)
@@ -172,6 +175,9 @@ struct RateGauge: View {
                 .foregroundStyle(rateColor)
         }
         .animation(.easeOut(duration: 0.3), value: rate)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ritmo")
+        .accessibilityValue(rate.map { "\(Int($0.rounded())) por minuto" } ?? "Sin medir")
     }
 
     private var rateColor: Color {

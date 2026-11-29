@@ -26,7 +26,7 @@ struct GuideCache: Sendable {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(guides).write(to: file, options: .atomic)
         } catch {
-            print("Could not cache the guides: \(error)")
+            Log.cache.error("Could not cache the guides: \(String(reflecting: error), privacy: .public)")
         }
     }
 }

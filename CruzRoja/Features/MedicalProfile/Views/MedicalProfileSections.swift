@@ -39,6 +39,7 @@ struct MedicalProfileDetailSections: View {
                 LabeledContent {
                     if let url = URL(string: "tel:\(MedicalProfile.digitsOnly(contact.phone))") {
                         Link(contact.formattedPhone, destination: url)
+                            .accessibilityLabel("Llamar a \(contact.name), \(contact.formattedPhone)")
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -68,6 +69,7 @@ struct MedicalProfileQRSection: View {
                             .interpolation(.none)
                             .resizable()
                             .frame(width: 96, height: 96)
+                            .accessibilityHidden(true)
                     }
                     Text("El paramédico escanea el código y ve el perfil. Toca para agrandarlo.")
                         .font(.subheadline)

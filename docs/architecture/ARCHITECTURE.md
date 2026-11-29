@@ -78,9 +78,11 @@ A request goes through these steps:
 Cruz-Roja-App/
 ├── CruzRoja/              # iOS app sources (SwiftUI)
 ├── CruzRoja.xcodeproj/    # Xcode project
-├── CruzRojaTestsAprende/  # iOS unit tests
-├── backend/               # Web API (FastAPI)
-├── docs/                  # test cases, screenshots, this document
+├── CruzRojaTests/         # iOS unit tests, one file per feature (Swift Testing)
+├── backend/               # Web API (FastAPI), its tests are in backend/tests
+├── tools/                 # scripts that build the embedding model and the knowledge base
+├── prototypes/            # Python prototype of the CPR coach
+├── docs/                  # test cases, planning documents, screenshots, this document
 └── docker-compose.yml     # local PostGIS for development
 ```
 

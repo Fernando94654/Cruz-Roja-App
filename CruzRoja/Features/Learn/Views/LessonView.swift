@@ -54,6 +54,7 @@ struct LessonView: View {
                 }
 
                 Text(lesson.title).font(.brand(28))
+                    .accessibilityAddTraits(.isHeader)
                 if let summary = lesson.summary {
                     Text(summary).foregroundStyle(.secondary)
                 }
@@ -68,6 +69,7 @@ struct LessonView: View {
                         Text(step)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .accessibilityElement(children: .combine)
                 }
 
                 if viewModel.progress != nil {

@@ -28,7 +28,7 @@ private func emptyCache() -> DependentProfilesCache {
 
 @Suite("Perfil médico")
 @MainActor
-struct CruzRojaTestsPerfilMedico {
+struct MedicalProfileTests {
 
     // TC-PM-02
     @Test("Un teléfono de contacto solo es válido con 10 dígitos")

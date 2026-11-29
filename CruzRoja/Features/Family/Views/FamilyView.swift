@@ -68,7 +68,9 @@ struct FamilyView: View {
         // On the stack so they also show over a member's screen
         .overlay(alignment: .bottom) { noticeBanner }
         .task(id: viewModel.notice) {
-            guard viewModel.notice != nil else { return }
+            guard let notice = viewModel.notice else { return }
+            // The banner goes away on its own, so VoiceOver reads it out
+            AccessibilityNotification.Announcement(notice).post()
             try? await Task.sleep(for: .seconds(4))
             withAnimation { viewModel.notice = nil }
         }
@@ -95,7 +97,7 @@ struct FamilyView: View {
                     .tint(Color.brandRed)
             }
         } else if !viewModel.hasLoaded {
-            ProgressView()
+            ProgressView("Cargando a tu familia…")
         } else if let error = viewModel.loadError {
             ContentUnavailableView {
                 Label("Sin conexión", systemImage: "wifi.slash")
@@ -250,6 +252,7 @@ struct FamilyView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.title2)
                         .foregroundStyle(Color.brandRed)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(member.firstName) necesita ayuda")
                             .font(.headline)
@@ -275,6 +278,7 @@ struct FamilyView: View {
                 Image(systemName: "questionmark.bubble.fill")
                     .font(.title2)
                     .foregroundStyle(Color.brandRed)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(request.fromName) quiere saber si estás bien")
                         .font(.headline)

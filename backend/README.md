@@ -43,7 +43,7 @@ TEST_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/enlace_vital
 
 Tests require `TEST_DATABASE_URL`: a loopback PostgreSQL host, a database name ending in `_test`, and no query overrides. They never derive a target from `.env` or the shared Supabase URL. The fixture refuses to overwrite an existing database, creates its own database, runs the local migrations, rolls back each test, and drops only the database it created. The database role needs local `CREATEDB` privileges.
 
-From the repository root, run the Swift behavior checks with `bash tests/swift/run.sh` (Xcode command-line tools required).
+The Swift tests are in `CruzRojaTests/` at the repository root and run with Cmd + U in Xcode.
 
 ## Curated YouTube lessons
 
@@ -206,7 +206,7 @@ Medical profiles of people the user looks after who don't use the app (parents, 
 
 A dependent that belongs to another user answers 404.
 
-Allergies, conditions and medications are stored encrypted. The demo user id matches `APIConfig.demoUserID` in the iOS app.
+Allergies, conditions and medications are stored encrypted.
 
 ### Sign in
 

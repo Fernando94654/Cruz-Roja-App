@@ -21,9 +21,11 @@ struct LoginView: View {
                         .foregroundStyle(.white)
                         .frame(width: 64, height: 64)
                         .background(Color.brandRed, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityHidden(true)
 
                     Text("Inicia sesión")
                         .font(.brand(34))
+                        .accessibilityAddTraits(.isHeader)
                     Text("Guarda tu perfil médico para que los paramédicos sepan cómo atenderte.")
                         .foregroundStyle(.secondary)
                 }
@@ -59,7 +61,9 @@ struct LoginView: View {
                         } label: {
                             Image(systemName: showsPassword ? "eye.slash" : "eye")
                                 .foregroundStyle(.gray)
+                                .frame(width: 44, height: 44)
                         }
+                        .accessibilityLabel(showsPassword ? "Ocultar contraseña" : "Mostrar contraseña")
                     }
 
                     Button("¿Olvidaste tu contraseña?") {}
@@ -126,8 +130,11 @@ struct LoginView: View {
                     .foregroundStyle(.gray)
                     .frame(width: 36, height: 36)
                     .background(Color(.systemGray6), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding()
+            .accessibilityLabel("Cerrar")
+            .padding(12)
         }
     }
 
@@ -136,6 +143,7 @@ struct LoginView: View {
             Image(systemName: icon)
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
+                .accessibilityHidden(true)
             content()
         }
         .padding(.horizontal, 16)

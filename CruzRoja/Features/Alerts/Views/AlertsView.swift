@@ -175,11 +175,12 @@ struct AlertsView: View {
             viewModel.selectedCategory = category
         }
         .font(.subheadline)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .background(isSelected ? Color.brandRed : Color(.secondarySystemFill), in: Capsule())
         .foregroundStyle(isSelected ? .white : .primary)
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func officialAlertRow(_ alert: OfficialAlert) -> some View {
@@ -187,6 +188,7 @@ struct AlertsView: View {
             Image(systemName: alert.icon)
                 .font(.title2)
                 .foregroundStyle(Color.brandRed)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(alert.title)
                     .font(.headline)
@@ -209,6 +211,7 @@ struct AlertsView: View {
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func communityReportRow(_ report: CommunityReport) -> some View {
@@ -223,7 +226,7 @@ struct AlertsView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if report.flaggedByMe {
-                Label("Lo marcaste como falso · desliza para quitarlo", systemImage: "flag.fill")
+                Label("Lo marcaste como falso", systemImage: "flag.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -232,14 +235,25 @@ struct AlertsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Button {
-                    Task { await viewModel.toggleConfirmation(report) }
-                } label: {
-                    Label(report.confirmedByMe ? "Confirmaste" : "Confirmar",
-                          systemImage: report.confirmedByMe ? "checkmark.circle.fill" : "checkmark.circle")
+                HStack {
+                    Button {
+                        Task { await viewModel.toggleConfirmation(report) }
+                    } label: {
+                        Label(report.confirmedByMe ? "Confirmaste" : "Confirmar",
+                              systemImage: report.confirmedByMe ? "checkmark.circle.fill" : "checkmark.circle")
+                    }
+                    .tint(report.confirmedByMe ? .green : .primary)
+
+                    // Same as swiping the row, but in plain sight
+                    Button {
+                        Task { await viewModel.toggleFalseFlag(report) }
+                    } label: {
+                        Label(report.flaggedByMe ? "Quitar marca" : "Es falso",
+                              systemImage: report.flaggedByMe ? "flag.slash" : "flag")
+                    }
+                    .tint(report.flaggedByMe ? .orange : .primary)
                 }
                 .buttonStyle(.bordered)
-                .tint(report.confirmedByMe ? .green : .primary)
             }
         }
         .padding(.vertical, 4)

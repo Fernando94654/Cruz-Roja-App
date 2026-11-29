@@ -21,7 +21,7 @@ struct MedicalProfileCache: Sendable {
             let data = try JSONEncoder().encode(profile)
             try data.write(to: file, options: [.atomic, .completeFileProtection])
         } catch {
-            print("Could not cache the medical profile: \(error)")
+            Log.cache.error("Could not cache the medical profile: \(String(reflecting: error), privacy: .public)")
         }
     }
 

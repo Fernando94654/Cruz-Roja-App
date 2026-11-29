@@ -27,7 +27,7 @@ from app.models.circles import CircleRole, WellbeingStatus
 from app.models.medical import BloodType
 
 
-# Same id as APIConfig.demoUserID in the iOS app
+# Fixed id so the demo user is the same after every seed
 DEMO_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
 
 

@@ -1,10 +1,3 @@
-//
-//  CruzRojaTestsAprende.swift
-//  CruzRojaTestsAprende
-//
-//  Created by Luis on 25/10/26.
-//
-
 import Foundation
 import Testing
 @testable import CruzRoja
@@ -50,7 +43,7 @@ private actor RecordingProgressService: LessonProgressServicing {
 }
 
 @MainActor
-struct CruzRojaTestsAprende {
+struct LearnTests {
     @Test("Si falla la carga de lecciones se muestra error y Reintentar las recupera")
     func lessonsRetryAfterError() async {
         let viewModel = LearnViewModel(service: RetryService())

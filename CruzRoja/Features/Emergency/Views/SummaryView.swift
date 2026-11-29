@@ -121,11 +121,14 @@ struct SummaryView: View {
             Image(systemName: done ? "checkmark.circle.fill" : "circle.dotted")
                 .font(.title3)
                 .foregroundStyle(done ? Color.primary : Color.brandRed)
+                .accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(title).font(.body.weight(done ? .regular : .semibold))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? "Listo" : "En curso")
     }
 }
 

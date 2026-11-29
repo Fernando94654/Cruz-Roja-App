@@ -11,6 +11,7 @@ struct AmbulanceStatusBar: View {
                     .font(.title3)
                     .foregroundStyle(ambulance.hasArrived ? Color.primary : Color.brandRed)
                     .symbolEffect(.pulse, isActive: !ambulance.hasArrived)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading) {
                     Text(ambulance.status).font(.headline)
                     Text(ambulance.unit).font(.caption).foregroundStyle(.secondary)
@@ -27,5 +28,6 @@ struct AmbulanceStatusBar: View {
         }
         .padding()
         .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
     }
 }
