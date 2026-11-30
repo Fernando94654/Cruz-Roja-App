@@ -16,7 +16,7 @@ struct FirstAidView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         if viewModel.messages.isEmpty {
-                            intro
+                            greeting
                         }
                         ForEach(viewModel.messages) { message in
                             bubble(message).id(message.id)
@@ -28,8 +28,7 @@ struct FirstAidView: View {
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
-                            .padding(12)
-                            .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            .assistantBubble()
                             .id("thinking")
                         }
                     }
@@ -37,7 +36,8 @@ struct FirstAidView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: viewModel.messages) {
-                    withAnimation { proxy.scrollTo(viewModel.messages.last?.id, anchor: .bottom) }
+                    // Top so a long answer shows from its first step
+                    withAnimation { proxy.scrollTo(viewModel.messages.last?.id, anchor: .top) }
                 }
                 .onChange(of: viewModel.isThinking) {
                     if viewModel.isThinking { withAnimation { proxy.scrollTo("thinking", anchor: .bottom) } }
@@ -57,50 +57,15 @@ struct FirstAidView: View {
         .onDisappear { viewModel.stop() }
     }
 
-    // Shown before the first message: explanation, suggestions and emergency types
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Describe la emergencia")
-                .font(.brand(30))
-            Text("Escribe o habla. El asistente busca en el material de Cruz Roja y te guía paso a paso por voz.")
-                .foregroundStyle(.secondary)
-
-            ForEach(viewModel.suggestions, id: \.self) { suggestion in
-                Button {
-                    send(suggestion)
-                } label: {
-                    Text(suggestion)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                }
-                .buttonStyle(.plain)
-            }
-
-            Text("O elige el tipo de emergencia")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.top, 6)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(viewModel.guides) { guide in
-                        NavigationLink(value: EmergencyRoute.guide(guide)) {
-                            Label(guide.title, systemImage: guide.icon)
-                                .font(.subheadline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(.gray.opacity(0.12), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            Text("Basado en protocolos de Cruz Roja. No sustituye un curso certificado.")
+    // First bubble of the chat, shown until the first message
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Cuéntame qué está pasando. Escribe o usa el micrófono y te guío paso a paso.")
+            Text("Basado en protocolos de Cruz Roja.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        .assistantBubble()
     }
 
     // Draws a user message or an assistant answer card
@@ -174,7 +139,7 @@ struct AnswerCard: View {
     let answer: AssistantAnswer
     let viewModel: FirstAidViewModel
 
-    private var isSpeaking: Bool { viewModel.speech.isSpeaking }
+    private var isSpeaking: Bool { viewModel.isSpeaking(answer) }
 
     // Answer text, the guide to start by voice and its related video
     var body: some View {
@@ -208,8 +173,16 @@ struct AnswerCard: View {
                 RelatedLessonLink(guideID: guide.id, lessons: viewModel.lessons, stopSpeech: viewModel.stop)
             }
         }
-        .padding()
-        .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+        .assistantBubble()
+    }
+}
+
+private extension View {
+    // Same look for the greeting, the search indicator and the answers
+    func assistantBubble() -> some View {
+        padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

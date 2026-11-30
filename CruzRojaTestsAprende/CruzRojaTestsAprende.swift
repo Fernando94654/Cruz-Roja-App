@@ -87,7 +87,7 @@ struct CruzRojaTestsAprende {
         let speech = SilentSpeech()
         let microphone = SilentDictation()
         microphone.transcript = "Mi abuela se desmayó y está mareada"
-        let emergency = FirstAidViewModel(assistant: KeywordFirstAidAssistant(delay: .zero), speech: speech,
+        let emergency = FirstAidViewModel(assistant: KeywordFirstAidAssistant(), speech: speech,
                                           dictation: microphone, lessonsService: RetryService())
         await emergency.lessons.load() // the video catalog fails
 

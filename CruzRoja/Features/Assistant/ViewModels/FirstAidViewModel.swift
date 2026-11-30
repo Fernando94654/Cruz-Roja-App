@@ -9,30 +9,22 @@ final class FirstAidViewModel {
     private(set) var isThinking = false
     private(set) var isPreparingDictation = false
     private(set) var dictationError: String?
+    // The answer being read aloud, so only its card shows "Detener"
+    private(set) var speakingAnswer: AssistantAnswer?
     var isListening: Bool { dictation.isListening }
+    var hasDraft: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    let speech: SpeechSynthesizing
     let lessons: LearnViewModel
+    private let speech: SpeechSynthesizing
     private let assistant: FirstAidAssisting
     private let dictation: Dictating
     private var isActive = true
-
-    let suggestions = [
-        "Mi papá no respira y no responde",
-        "Un niño se está atragantando",
-        "Me corté y sangra mucho",
-        "Se quemó con aceite",
-    ]
-
-    let guides: [FirstAidGuide]
-    var hasDraft: Bool { !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
     // Owns its own lesson list so related videos load independently
     init(assistant: FirstAidAssisting, speech: SpeechSynthesizing, dictation: Dictating, lessonsService: LessonsServicing,
          guides: [FirstAidGuide] = FirstAidGuide.bundled, messages: [ChatMessage] = []) {
         self.assistant = assistant
         self.dictation = dictation
-        self.guides = guides
         self.speech = speech
         self.messages = messages
         lessons = LearnViewModel(service: lessonsService, guides: guides)
@@ -66,7 +58,7 @@ final class FirstAidViewModel {
         let answer = await assistant.answer(question)
         isThinking = false
         messages.append(.assistant(answer))
-        if isActive { speech.speak(answer.text) }
+        if isActive { speak(answer) }
     }
 
     // First tap listens and writes what the user says into the draft; second tap stops and sends it
@@ -95,8 +87,18 @@ final class FirstAidViewModel {
         }
     }
 
-    // Reads an answer aloud again, or stops reading
+    // True while this answer is the one being read
+    func isSpeaking(_ answer: AssistantAnswer) -> Bool {
+        speech.isSpeaking && speakingAnswer == answer
+    }
+
+    // Stops this answer, or reads it in place of whatever was playing
     func toggleSpeech(for answer: AssistantAnswer) {
-        if speech.isSpeaking { speech.stop() } else { speech.speak(answer.text) }
+        if isSpeaking(answer) { speech.stop() } else { speak(answer) }
+    }
+
+    private func speak(_ answer: AssistantAnswer) {
+        speakingAnswer = answer
+        speech.speak(answer.text)
     }
 }

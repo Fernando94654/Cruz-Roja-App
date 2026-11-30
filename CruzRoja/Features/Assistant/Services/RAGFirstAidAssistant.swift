@@ -32,7 +32,7 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
 
     func answer(_ question: String) async -> AssistantAnswer {
         guard let topics = try? await retriever.search(question), var best = topics.first else {
-            return fallback.search(question)
+            return fallback.answer(question)
         }
         if useAppleModel, let index = await TopicPicker.pick(question, titles: topics.map(\.title)) {
             best = topics[index]
