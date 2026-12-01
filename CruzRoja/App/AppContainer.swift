@@ -61,7 +61,7 @@ final class AppContainer {
         let knowledgeRetriever = KnowledgeRetriever(cache: knowledgeCache)
         self.firstAidAssistant = firstAidAssistant ?? RAGFirstAidAssistant(
             retriever: knowledgeRetriever,
-            fallback: KeywordFirstAidAssistant(guides: { guideCache.load() })
+            guides: { guideCache.load() }
         )
         self.alertsService = alertsService
         self.familyService = familyService
@@ -187,13 +187,8 @@ final class AppContainer {
 
     // Assistant chat with the cached guides and the real microphone
     func makeFirstAidViewModel() -> FirstAidViewModel {
-        var messages: [ChatMessage] = []
-        if DemoMode.isActive("firstaid") {
-            messages = [.user(UUID(), "Me corté y sangra mucho"), .assistant(KeywordFirstAidAssistant().answer("sangra"))]
-        }
-        return FirstAidViewModel(assistant: firstAidAssistant, speech: speech, dictation: dictationFactory(),
-                                 lessonsService: lessonsService,
-                                 guides: guideCache.load(), messages: messages)
+        FirstAidViewModel(assistant: firstAidAssistant, speech: speech, dictation: dictationFactory(),
+                          lessonsService: lessonsService, guides: guideCache.load())
     }
 
     // Camera CPR coach; the simulator has no camera, so it gets a synthetic rescuer

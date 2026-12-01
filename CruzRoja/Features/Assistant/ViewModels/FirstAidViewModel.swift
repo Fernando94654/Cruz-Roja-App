@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class FirstAidViewModel {
     var draft = ""
-    private(set) var messages: [ChatMessage]
+    private(set) var messages: [ChatMessage] = []
     private(set) var isThinking = false
     private(set) var isPreparingDictation = false
     private(set) var dictationError: String?
@@ -22,11 +22,10 @@ final class FirstAidViewModel {
 
     // Owns its own lesson list so related videos load independently
     init(assistant: FirstAidAssisting, speech: SpeechSynthesizing, dictation: Dictating, lessonsService: LessonsServicing,
-         guides: [FirstAidGuide] = FirstAidGuide.bundled, messages: [ChatMessage] = []) {
+         guides: [FirstAidGuide] = FirstAidGuide.bundled) {
         self.assistant = assistant
         self.dictation = dictation
         self.speech = speech
-        self.messages = messages
         lessons = LearnViewModel(service: lessonsService, guides: guides)
     }
 

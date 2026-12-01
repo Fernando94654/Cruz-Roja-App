@@ -55,7 +55,7 @@ struct KnowledgeTests {
     @Test func withoutAppleModelTheAnswerIsTheWholeTopic() async {
         let assistant = RAGFirstAidAssistant(
             retriever: KnowledgeRetriever(cache: KnowledgeCache(directory: temporaryFolder())),
-            fallback: KeywordFirstAidAssistant(), useAppleModel: false)
+            useAppleModel: false)
         let answer = await assistant.answer("se quemó con aceite")
         #expect(answer.text.contains("Cómo reconocerlo:"))
         #expect(answer.text.contains("Qué hacer:"))
@@ -65,7 +65,7 @@ struct KnowledgeTests {
     @Test func topicsWithoutAGuideAnswerWithTextOnly() async {
         let assistant = RAGFirstAidAssistant(
             retriever: KnowledgeRetriever(cache: KnowledgeCache(directory: temporaryFolder())),
-            fallback: KeywordFirstAidAssistant(), useAppleModel: false)
+            useAppleModel: false)
         #expect(await assistant.answer("le picó una abeja y se le hinchó la cara").guide == nil)
     }
 
@@ -81,8 +81,7 @@ struct KnowledgeTests {
 
     @Test func withoutKnowledgeItFallsBackToTheKeywordGuides() async {
         let noKnowledge = KnowledgeCache(directory: temporaryFolder(), bundled: nil)
-        let assistant = RAGFirstAidAssistant(retriever: KnowledgeRetriever(cache: noKnowledge),
-                                             fallback: KeywordFirstAidAssistant(), useAppleModel: false)
+        let assistant = RAGFirstAidAssistant(retriever: KnowledgeRetriever(cache: noKnowledge), useAppleModel: false)
         #expect(await assistant.answer("me corté y sangra mucho").guide?.id == "bleeding")
     }
 }
