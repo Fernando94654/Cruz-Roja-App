@@ -217,21 +217,21 @@ struct LessonsTests {
         let learn = LearnViewModel(service: RetryService())
         await learn.load()
         await learn.load()
-        let assistant = KeywordFirstAidAssistant(delay: .zero)
+        let assistant = KeywordFirstAidAssistant()
         let phrases = ["no respira", "atragantando", "sangra", "quemó"]
         for (phrase, expected) in zip(phrases, ["cardiac_arrest", "choking", "bleeding", "burn"]) {
-            #expect(assistant.search(phrase).guide?.id == expected)
+            #expect(assistant.answer(phrase).guide?.id == expected)
             #expect(learn.lessons.first { $0.guideID == expected }?.id == fixtures.first { $0.guideID == expected }?.id)
         }
         for phrase in ["convulsiones", "desmayó", "hola"] {
-            let guideID = assistant.search(phrase).guide?.id ?? ""
+            let guideID = assistant.answer(phrase).guide?.id ?? ""
             #expect(learn.lessons.first { $0.guideID == guideID } == nil)
         }
     }
 
     @Test("La guía por voz sigue funcionando si falla el video y se calla al detenerla")
     func voiceGuidanceIsIndependent() async {
-        let assistant = KeywordFirstAidAssistant(delay: .zero)
+        let assistant = KeywordFirstAidAssistant()
         let speech = SilentSpeech()
         let emergency = FirstAidViewModel(assistant: assistant, speech: speech, dictation: SilentDictation(), lessonsService: RetryService())
         await emergency.lessons.load()
@@ -265,9 +265,9 @@ struct LessonsTests {
         #expect(guideCache.load() == FirstAidGuide.bundled) // an empty answer is ignored
         guideCache.save(served)
         #expect(guideCache.load().map(\.id) == ["allergy"])
-        let cachedAssistant = KeywordFirstAidAssistant(delay: .zero, guides: { guideCache.load() })
-        #expect(cachedAssistant.search("tiene una alergia").guide?.id == "allergy")
-        #expect(cachedAssistant.search("sangra").guide == nil) // only the server's guides are searched
+        let cachedAssistant = KeywordFirstAidAssistant(guides: { guideCache.load() })
+        #expect(cachedAssistant.answer("tiene una alergia").guide?.id == "allergy")
+        #expect(cachedAssistant.answer("sangra").guide == nil) // only the server's guides are searched
     }
 
     @Test("El progreso se guarda primero en el teléfono y se sincroniza solo con sesión iniciada")

@@ -18,20 +18,19 @@ struct EmergencyView: View {
         self.container = container
         self.requiresHold = requiresHold
         _path = State(initialValue: Self.demoPath)
-        let prefilled = DemoMode.isActive("report", "vitals", "summary", "sent", "firstaid", "guide")
+        let prefilled = DemoMode.isActive("report", "vitals", "summary", "sent", "guide")
         _reportViewModel = State(initialValue: container.makeEmergencyReportViewModel(
             report: prefilled ? container.demoReport() : EmergencyReport(),
             shareURL: DemoMode.isActive("sent") ? "http://localhost:8000/r/demo" : nil
         ))
-        // These demos open the first-aid screens without sending a report
-        if DemoMode.isActive("firstaid", "guide") { container.ambulance.request() }
+        // This demo opens the guide screen without sending a report
+        if DemoMode.isActive("guide") { container.ambulance.request() }
     }
 
     private static var demoPath: [EmergencyRoute] {
         switch DemoMode.current {
         case "report", "vitals": [.report]
         case "summary", "sent": [.report, .summary]
-        case "firstaid": [.report, .summary, .firstAid]
         case "guide": [.report, .summary, .firstAid, .guide(FirstAidGuide.bundled[0])]
         default: []
         }

@@ -29,10 +29,12 @@ actor KnowledgeRetriever {
 
     // Scores every text, then groups them by topic so each topic counts with its best text
     static func rank(_ chunks: [KnowledgeChunk], query: [Float], k: Int) -> [KnowledgeTopic] {
-        let sorted = chunks.sorted { cosine(query, $0.embedding ?? []) > cosine(query, $1.embedding ?? []) }
+        let sorted = chunks
+            .map { (chunk: $0, score: cosine(query, $0.embedding ?? [])) }
+            .sorted { $0.score > $1.score }
         var order: [String] = []
         var byTopic: [String: [KnowledgeChunk]] = [:]
-        for chunk in sorted {
+        for (chunk, _) in sorted {
             if byTopic[chunk.topic] == nil { order.append(chunk.topic) }
             byTopic[chunk.topic, default: []].append(chunk)
         }
