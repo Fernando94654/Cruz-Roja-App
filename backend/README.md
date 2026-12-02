@@ -84,14 +84,14 @@ Migration `0010` creates the `guides` table, seeds the six guides the app used t
 
 ## Knowledge base (first-aid RAG)
 
-Plain RAG. Migration `0011` creates `kb_chunks` and `0012` adds its `topic`. The columns are:
+Plain RAG. Migration `0011` creates `kb_chunks`, `0012` adds its `topic`, and `0017` adds `kb_topics` (`id`, `title`, and `guide_id`, the step-by-step guide shown next to the answer). The `kb_chunks` columns are:
 - `id`, a slug;
-- `topic`, the emergency the text belongs to (each topic has two texts: how to recognize it, and what to do);
+- `topic`, the `kb_topics` row the text belongs to (each topic has two texts: how to recognize it, and what to do);
 - `text`, at most 1,800 characters;
 - `embedding`, 768 numbers;
 - `embedding_model`, the model that produced the vector.
 
-`GET /knowledge` (public) returns every chunk, sorted by id; a database error returns 503. The app saves the list and embeds each question on the phone. It scores every chunk by cosine similarity and groups them by topic (a topic counts with its best chunk). Apple's on-device model picks the best of the top 5 topics, then answers from that topic's chunks plus the next best topic's. Phones without Apple's model use the top topic and show its texts as they are.
+`GET /knowledge` (public) returns every chunk, sorted by id, with its `topic_title` and `guide_id`; a database error returns 503. The app saves the list and embeds each question on the phone. It scores every chunk by cosine similarity and groups them by topic (a topic counts with its best chunk). Apple's on-device model picks the best of the top 5 topics, then answers from that topic's chunks plus the next best topic's. Phones without Apple's model use the top topic and show its texts as they are.
 
 When a chunk's text is edited in Supabase, a trigger clears its vector. The app skips chunks without a vector until `load_knowledge` runs again.
 
@@ -107,7 +107,7 @@ The app ships Google's **EmbeddingGemma** (`google/embeddinggemma-300m`), conver
 
 ### Content
 
-`scripts/knowledge_content.py` holds the topics, their sources and the 32 chunks (two per topic: how to recognize it, and what to do). Everything is a draft until Cruz Roja reviews it (RF-16).
+`scripts/knowledge_content.py` holds the topics, their sources, the guide for each topic (`GUIDE_FOR_TOPIC`) and the 32 chunks (two per topic: how to recognize it, and what to do). Everything is a draft until Cruz Roja reviews it (RF-16).
 
 ```bash
 .venv/bin/python -m scripts.load_knowledge       # insert new chunks, embed the ones without a vector, update the app's knowledge.json

@@ -41,15 +41,18 @@ The app uses SwiftUI with MVVM and is organized by feature. Each feature has the
 ```
 CruzRoja/
 ├── App/          entry point, tabs and AppContainer
-├── Core/         networking, speech, location, QR, design
-└── Features/     Emergency · MedicalProfile · Assistant · Learn · Family · Alerts · Auth
+├── Core/         networking, offline copies, on-device AI, phone numbers, session,
+│                 speech, location, QR, design and shared UI components
+└── Features/     Emergency · MedicalProfile · Assistant · CPRCoach · Calm · SimpleMode
+    │             Learn · Family · Alerts · Auth
     └── <Feature>/Models · Services · ViewModels · Views
 
 backend/
 ├── app/routers   endpoints (controllers)
+├── app/services  logic shared by routers
 ├── app/schemas   JSON validation (Pydantic)
 ├── app/models    tables (SQLAlchemy + PostGIS)
-└── alembic/      migrations
+└── alembic/      migrations 0001-0017
 ```
 
 ## Key workflows
