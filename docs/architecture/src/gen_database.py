@@ -1,4 +1,5 @@
 # Generates 01-database.dot from the SQLAlchemy models: backend/.venv/bin/python gen_database.py > 01-database.dot
+# Also imported by gen_database_simple.py for its tables (M) and foreign keys (FKS)
 import os
 import sys
 from pathlib import Path
@@ -85,19 +86,20 @@ def table(name, cols):
         rows.append(f'<tr><td port="{c}" align="left">{col}</td><td align="left"><font color="#555555">{ty}</font></td><td port="{c}_r" align="left"><font color="#C8102E" point-size="9">{" ".join(tags) or " "}</font></td></tr>')
     return f'  {name} [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">{"".join(rows)}</table>>];'
 
-out = ['// Generated from backend/app/models; render with: dot -Tpng -Gdpi=200 01-database.dot -o ../png/01-database.png',
-       'digraph database {',
-       '  graph [rankdir=LR, splines=spline, nodesep=0.5, ranksep=1.6, fontname="Helvetica", label=<<b>Enlace Vital - Database (PostgreSQL + PostGIS on Supabase, RLS on every table)</b>>, labelloc=t, fontsize=22, pad=0.4];',
-       '  node [shape=plain, fontname="Helvetica", fontsize=11];',
-       '  edge [color="#555555", dir=both, arrowsize=0.9];']
-for i, (mod, (color, tables)) in enumerate(M.items()):
-    out.append(f'  subgraph cluster_{i} {{ label=<<b>{mod}</b>>; fontsize=16; style="rounded,filled"; fillcolor="{color}"; color="#BBBBBB";')
-    for name, cols in tables:
-        out.append("  " + table(name, cols))
-    out.append('  }')
-for child, fk, parent, one in FKS:
-    head = "teeodot" if one else "crowodot"
-    out.append(f'  {parent}:{pk_col(parent)}_r:e -> {child}:{fk}:w [arrowhead={head}, arrowtail=teetee];')
-out.append('  legend [label=<<table border="0" cellborder="0" cellspacing="2" cellpadding="3" bgcolor="white"><tr><td align="left"><b>Legend</b></td></tr><tr><td align="left">PK primary key · FK foreign key · UQ unique</td></tr><tr><td align="left">ENC: encrypted with MEDICAL_DATA_KEY (Fernet)</td></tr><tr><td align="left">PostGIS: geography, SRID 4326, GiST index</td></tr><tr><td align="left">Crow\'s foot: many · bar: one · circle: optional</td></tr></table>>, shape=box, style="rounded", color="#BBBBBB"];')
-out.append('}')
-sys.stdout.write("\n".join(out) + "\n")
+if __name__ == "__main__":
+    out = ['// Generated from backend/app/models; render with: dot -Tpng -Gdpi=200 01-database.dot -o ../png/01-database.png',
+           'digraph database {',
+           '  graph [rankdir=LR, splines=spline, nodesep=0.5, ranksep=1.6, fontname="Helvetica", label=<<b>Enlace Vital - Database (PostgreSQL + PostGIS on Supabase, RLS on every table)</b>>, labelloc=t, fontsize=22, pad=0.4];',
+           '  node [shape=plain, fontname="Helvetica", fontsize=11];',
+           '  edge [color="#555555", dir=both, arrowsize=0.9];']
+    for i, (mod, (color, tables)) in enumerate(M.items()):
+        out.append(f'  subgraph cluster_{i} {{ label=<<b>{mod}</b>>; fontsize=16; style="rounded,filled"; fillcolor="{color}"; color="#BBBBBB";')
+        for name, cols in tables:
+            out.append("  " + table(name, cols))
+        out.append('  }')
+    for child, fk, parent, one in FKS:
+        head = "teeodot" if one else "crowodot"
+        out.append(f'  {parent}:{pk_col(parent)}_r:e -> {child}:{fk}:w [arrowhead={head}, arrowtail=teetee];')
+    out.append('  legend [label=<<table border="0" cellborder="0" cellspacing="2" cellpadding="3" bgcolor="white"><tr><td align="left"><b>Legend</b></td></tr><tr><td align="left">PK primary key · FK foreign key · UQ unique</td></tr><tr><td align="left">ENC: encrypted with MEDICAL_DATA_KEY (Fernet)</td></tr><tr><td align="left">PostGIS: geography, SRID 4326, GiST index</td></tr><tr><td align="left">Crow\'s foot: many · bar: one · circle: optional</td></tr></table>>, shape=box, style="rounded", color="#BBBBBB"];')
+    out.append('}')
+    sys.stdout.write("\n".join(out) + "\n")
