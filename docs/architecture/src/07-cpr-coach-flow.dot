@@ -1,0 +1,51 @@
+// Render with: dot -Tpng -Gdpi=200 07-cpr-coach-flow.dot -o ../png/07-cpr-coach-flow.png
+digraph cpr {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.3, ranksep=0.45, pad=0.4,
+         label=<<b>CPR coach - flow and files</b>>, labelloc=t, fontsize=22];
+  node [shape=box, style="rounded,filled", fillcolor=white, color="#888888", fontname="Helvetica", fontsize=12, margin="0.16,0.08"];
+  edge [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  rescuer [label="Rescuer doing compressions\nin front of the iPhone", shape=ellipse, fillcolor="#FDECEE", color="#C8102E"];
+
+  open [label=<<b>Opened from the first-aid screens</b><br/><font point-size="10" color="#C8102E">Emergency/Views/EmergencyDestinations.swift<br/>AppContainer.makeCPRCoachViewModel()</font>>, style="rounded,dashed"];
+
+  view [label=<<b>1. Screen</b><br/>camera preview, skeleton, rate gauge, counter, summary<br/><font point-size="10" color="#C8102E">Views/CPRCoachView.swift</font>>, fillcolor="#EAF3FB", color="#7AA7D6"];
+
+  vm [label=<<b>2. Logic</b><br/>start() · handle(frame) · finish()<br/><font point-size="10" color="#C8102E">ViewModels/CPRCoachViewModel.swift</font>>, fillcolor="#FFF7F8", color="#C8102E", penwidth=2];
+
+  subgraph cluster_pose {
+    label=<<b>3. Body pose</b> - Services/ (on device, no internet)>; fontsize=13; style="rounded,filled"; fillcolor="#EEF7EE"; color="#6DBF6D";
+    proto [label=<<b>«protocol» BodyPoseProviding</b><br/><font point-size="10" color="#C8102E">Services/BodyPoseProviding.swift</font>>, fillcolor="#F4F9FF"];
+    camera [label=<<b>Front camera + Apple Vision</b><br/>AVCaptureSession → VNDetectHumanBodyPoseRequest<br/><font point-size="10" color="#C8102E">Services/CameraPoseService.swift</font>>];
+    mock [label=<<b>Synthetic rescuer</b><br/>simulator, previews, tests<br/><font point-size="10" color="#C8102E">MockBodyPoseProvider</font>>];
+  }
+
+  joints [label=<<b>PoseFrame → BodyJoints</b><br/>shoulder height, torso length, best arm<br/><font point-size="10" color="#C8102E">Models/BodyJoints.swift</font>>, shape=note];
+
+  subgraph cluster_metrics {
+    label=<<b>4. Measure and decide</b> - Models/CPRMetrics.swift>; fontsize=13; style="rounded,filled"; fillcolor="#FFF4E5"; color="#E0A84F";
+    counter [label=<<b>CompressionCounter</b><br/>shoulder peaks → count, rate, pauses>];
+    angle [label=<<b>armAngle()</b><br/>shoulder-elbow-wrist ≥ 160° = straight>];
+    policy [label=<<b>FeedbackPolicy</b><br/>pause → arms → &lt;100 / &gt;120 → good<br/>one message every few seconds>];
+    config [label=<<b>CPRConfig</b><br/>all thresholds>, style="rounded,dashed"];
+  }
+
+  speech [label=<<b>5. Voice</b><br/>"Más rápido", "Estira los brazos"…<br/><font point-size="10" color="#C8102E">Core/Speech/SpeechService.swift</font>>, fillcolor="#F3EEFA", color="#9E86C9"];
+
+  rescuer -> camera [label="video", color="#C8102E", penwidth=2];
+  open -> view;
+  view -> vm [label="start / finish"];
+  vm -> proto [label="start(onFrame:)"];
+  proto -> camera [arrowhead=empty, style=dashed, dir=back, arrowtail=empty, label="conforms"];
+  proto -> mock [arrowhead=empty, style=dashed, dir=back, arrowtail=empty];
+  camera -> joints [label="each frame"];
+  joints -> vm [label="handle(frame)"];
+  vm -> counter [label="shouldersY"];
+  vm -> angle [label="best arm"];
+  counter -> policy;
+  angle -> policy;
+  config -> counter [style=dashed];
+  config -> policy [style=dashed];
+  policy -> speech [label="CPRFeedback", color="#C8102E", penwidth=2];
+  view -> vm [dir=back, label="@Observable count, rate,\nskeleton, message", style=dashed];
+}

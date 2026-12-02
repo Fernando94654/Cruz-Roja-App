@@ -52,6 +52,16 @@ backend/
 └── alembic/      migrations
 ```
 
+## Key workflows
+
+**Emergency report autofill.** The person types or dictates what happens; the on-device model (Foundation Models) fills the report fields and writes a summary, and keyword rules take over when Apple Intelligence isn't available.
+
+![Report autofill flow](docs/architecture/png/08-report-autofill-flow.png)
+
+**CPR coach.** The front camera and Apple Vision find the rescuer's shoulders, elbows and wrists in each frame; the app counts compressions, checks the arm angle and corrects the rhythm out loud.
+
+![CPR coach flow](docs/architecture/png/07-cpr-coach-flow.png)
+
 ## Run it
 
 The first-aid assistant's embedding model (`CruzRoja/Resources/EmbeddingGemma.mlpackage`, 138 MB) is stored with [Git LFS](https://git-lfs.com). Install it before cloning, or run `git lfs pull` in an existing clone; without it Xcode gets a small pointer file instead of the model.

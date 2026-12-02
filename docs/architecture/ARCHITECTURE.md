@@ -10,6 +10,8 @@ Architecture deliverable for Enlace Vital, the Cruz Roja Mexicana emergency app.
 | 4 | Web API architecture diagram | `png/04-backend-architecture.png` | `src/04-backend-architecture.dot` |
 | 5 | iOS folder structure | `png/05-folders-ios.png` | `src/gen_folders.py` → `src/05-folders-ios.dot` |
 | 6 | Web API folder structure | `png/06-folders-backend.png` | `src/gen_folders.py` → `src/06-folders-backend.dot` |
+| 7 | CPR coach flow | `png/07-cpr-coach-flow.png` | `src/07-cpr-coach-flow.dot` |
+| 8 | Emergency report autofill flow | `png/08-report-autofill-flow.png` | `src/08-report-autofill-flow.dot` |
 
 ## 1. Database design
 

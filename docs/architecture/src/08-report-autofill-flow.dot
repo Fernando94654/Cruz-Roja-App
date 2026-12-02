@@ -1,0 +1,46 @@
+// Render with: dot -Tpng -Gdpi=200 08-report-autofill-flow.dot -o ../png/08-report-autofill-flow.png
+digraph autofill {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.3, ranksep=0.45, pad=0.4,
+         label=<<b>Emergency report autofill - flow and files</b>>, labelloc=t, fontsize=22];
+  node [shape=box, style="rounded,filled", fillcolor=white, color="#888888", fontname="Helvetica", fontsize=12, margin="0.16,0.08"];
+  edge [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  user [label="Person types or dictates\n\"¿Qué está pasando?\"", shape=ellipse, fillcolor="#FDECEE", color="#C8102E"];
+
+  subgraph cluster_input {
+    label=<<b>1. Input</b>>; fontsize=13; style="rounded,filled"; fillcolor="#EAF3FB"; color="#7AA7D6";
+    report [label=<<b>Description field</b><br/><font point-size="10" color="#C8102E">Emergency/Views/ReportView.swift</font>>];
+    dictation [label=<<b>Dictation (es-MX)</b><br/><font point-size="10" color="#C8102E">Core/Speech/SpeechDictation.swift</font>>];
+  }
+
+  vm [label=<<b>2. Logic</b><br/>fillFromDescription()<br/><font point-size="10" color="#C8102E">ViewModels/EmergencyReportViewModel.swift</font>>, fillcolor="#FFF7F8", color="#C8102E", penwidth=2];
+
+  subgraph cluster_ai {
+    label=<<b>3. Extract the fields</b> - Services/ (on device)>; fontsize=13; style="rounded,filled"; fillcolor="#FFF4E5"; color="#E0A84F";
+    proto [label=<<b>«protocol» ReportExtracting</b><br/><font point-size="10" color="#C8102E">ReportExtractor.swift</font>>, fillcolor="#F4F9FF"];
+    fallback [label=<<b>Is Apple Intelligence available?</b><br/>prewarm() loads the model early<br/><font point-size="10" color="#C8102E">FallbackReportExtractor.swift</font>>];
+    fm [label=<<b>Foundation Models</b><br/>@Generable ReportDraft, @Guide limits each field<br/>fields + summary<br/><font point-size="10" color="#C8102E">FoundationModelReportExtractor.swift</font>>];
+    rules [label=<<b>Spanish keyword rules</b><br/><font point-size="10" color="#C8102E">RuleBasedReportExtractor (ReportExtractor.swift)</font>>];
+  }
+
+  fields [label=<<b>ExtractedFields</b><br/>reason, injury, injured count, place,<br/>mental state, breathing, skin, summary<br/><font point-size="10" color="#C8102E">ReportExtractor.swift</font>>, shape=note];
+
+  merge [label=<<b>report.merging(fields)</b><br/>fills empty fields of the report<br/><font point-size="10" color="#C8102E">Models/EmergencyReport.swift</font>>];
+  summarizer [label=<<b>Template summary</b> when there is no AI summary<br/><font point-size="10" color="#C8102E">ReportSummarizer.swift</font>>];
+
+  summary [label=<<b>4. Review and send</b><br/><font point-size="10" color="#C8102E">Views/SummaryView.swift → POST /emergency-reports</font>>, fillcolor="#F3EEFA", color="#9E86C9"];
+
+  user -> report;
+  user -> dictation [label="voice"];
+  dictation -> report [label="live text"];
+  report -> vm [label="\"Llenar con IA\""];
+  vm -> proto [label="extract(text)"];
+  proto -> fallback [arrowhead=empty, style=dashed, dir=back, arrowtail=empty, label="conforms"];
+  fallback -> fm [label="yes"];
+  fallback -> rules [label="no / AI error\n(reason shown)"];
+  fm -> fields [style=dashed];
+  rules -> fields [style=dashed];
+  fields -> merge [label="returned to the ViewModel"];
+  merge -> summarizer [style=dashed];
+  merge -> summary [label="Continuar", color="#C8102E", penwidth=2];
+}
