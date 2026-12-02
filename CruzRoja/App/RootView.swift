@@ -6,6 +6,8 @@ enum AppTab {
 
 struct RootView: View {
     let container: AppContainer
+    @Environment(AppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: AppTab = {
         switch DemoMode.current {
@@ -18,6 +20,8 @@ struct RootView: View {
     }()
 
     @AppStorage(SimpleMode.storageKey) private var isSimpleMode = false
+    // Simple mode has no Familia tab, so a fall push opens it as a sheet
+    @State private var showsFamily = false
 
     var body: some View {
         Group {
@@ -31,6 +35,25 @@ struct RootView: View {
             async let guides: Void = container.refreshGuides()
             async let knowledge: Void = container.refreshKnowledge()
             _ = await (guides, knowledge)
+        }
+        .task(id: container.session.isSignedIn) {
+            container.fallRelay.sessionChanged(isSignedIn: container.session.isSignedIn)
+        }
+        // Retries a fall that couldn't be sent
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { container.fallRelay.uploadPending() }
+        }
+        .onChange(of: appDelegate.opensFamily, initial: true) { _, opens in
+            guard opens else { return }
+            appDelegate.opensFamily = false
+            if isSimpleMode || DemoMode.isActive("simple") {
+                showsFamily = true
+            } else {
+                tab = .family
+            }
+        }
+        .sheet(isPresented: $showsFamily) {
+            FamilyView(container: container, onClose: { showsFamily = false })
         }
     }
 
@@ -58,4 +81,5 @@ struct RootView: View {
 
 #Preview {
     RootView(container: .preview)
+        .environment(AppDelegate())
 }

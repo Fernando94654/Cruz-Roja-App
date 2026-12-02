@@ -6,6 +6,8 @@ enum FamilyRoute: Hashable {
 
 struct FamilyView: View {
     let container: AppContainer
+    var onClose: (() -> Void)?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: FamilyViewModel
     @State private var reportViewModel: EmergencyReportViewModel
     @State private var path = NavigationPath()
@@ -17,8 +19,9 @@ struct FamilyView: View {
         container.session.isSignedIn || DemoMode.isActive("family")
     }
 
-    init(container: AppContainer) {
+    init(container: AppContainer, onClose: (() -> Void)? = nil) {
         self.container = container
+        self.onClose = onClose
         _viewModel = State(initialValue: container.makeFamilyViewModel())
         _reportViewModel = State(initialValue: container.makeEmergencyReportViewModel())
     }
@@ -28,14 +31,20 @@ struct FamilyView: View {
             content
                 .navigationTitle("Familia")
                 .toolbar {
+                    if let onClose {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cerrar", action: onClose)
+                        }
+                    }
                     if canSeeFamily && viewModel.hasLoaded && viewModel.loadError == nil {
                         ToolbarItem(placement: .primaryAction) {
                             Button("Agregar familiar", systemImage: "person.badge.plus") { showsInvite = true }
                         }
                     }
                 }
-                .task(id: canSeeFamily) {
-                    if canSeeFamily { await viewModel.load() }
+                // Also reloads when the app comes back, like after tapping a fall push
+                .task(id: scenePhase == .active && canSeeFamily) {
+                    if scenePhase == .active && canSeeFamily { await viewModel.load() }
                 }
                 .task(id: canSeeFamily) {
                     if canSeeFamily { await viewModel.locate() }
@@ -129,6 +138,8 @@ struct FamilyView: View {
     private var familyList: some View {
         let family = viewModel.family
         return List {
+            FallAlertRows(alerts: viewModel.fallAlerts)
+
             // Someone in the family needs help: the first thing you see, with what to do
             ForEach(viewModel.membersNeedingHelp) { member in
                 Section { helpRow(member) }
@@ -170,6 +181,14 @@ struct FamilyView: View {
                     Text("Esperando respuesta")
                 } footer: {
                     Text("Aparecerán en tu familia cuando acepten la invitación.")
+                }
+            }
+
+            Section {
+                NavigationLink {
+                    FallSettingsView(container: container)
+                } label: {
+                    Label("Detección de caídas", systemImage: "applewatch")
                 }
             }
 

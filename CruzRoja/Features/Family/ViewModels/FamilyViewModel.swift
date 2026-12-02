@@ -18,6 +18,9 @@ final class FamilyViewModel {
 
     private(set) var myLocation: Coordinate?
 
+    // Apple Watch falls from my family in the last week
+    private(set) var fallAlerts: [FallAlert] = []
+
     // Summary of the family made with AI, nil until the user asks for it
     private(set) var summary: FamilySummary?
     private(set) var isSummarizing = false
@@ -25,10 +28,13 @@ final class FamilyViewModel {
     private let service: FamilyServicing
     private let locationProvider: LocationProviding
     private let summarizer: FamilySummarizing
+    private let fallAlertsService: FallAlertsServicing
 
-    init(service: FamilyServicing, locationProvider: LocationProviding, summarizer: FamilySummarizing? = nil) {
+    init(service: FamilyServicing, locationProvider: LocationProviding,
+         fallAlertsService: FallAlertsServicing = MockFallAlertsService(), summarizer: FamilySummarizing? = nil) {
         self.service = service
         self.locationProvider = locationProvider
+        self.fallAlertsService = fallAlertsService
         self.summarizer = summarizer ?? FallbackFamilySummarizer()
     }
 
@@ -74,6 +80,8 @@ final class FamilyViewModel {
         let waiting = family.members.filter { $0.status == .waiting }
         do {
             family = try await service.fetchFamily()
+            // If this fails the last list stays
+            fallAlerts = (try? await fallAlertsService.fetchAlerts()) ?? fallAlerts
             loadError = nil
             announceAnswers(from: waiting)
         } catch APIError.server(status: 401, _) {

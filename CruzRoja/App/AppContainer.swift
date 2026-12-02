@@ -8,6 +8,7 @@ final class AppContainer {
     let ambulance: AmbulanceTracker
     let locationProvider: LocationProviding
     let lessonProgress: LessonProgress
+    let fallRelay: FallRelay
     private let dictationFactory: @MainActor () -> Dictating
 
     private let authService: AuthServicing
@@ -18,6 +19,7 @@ final class AppContainer {
     private let firstAidAssistant: FirstAidAssisting
     private let alertsService: AlertsServicing
     private let familyService: FamilyServicing
+    private let fallAlertsService: FallAlertsServicing
     private let lessonsService: LessonsServicing
     private let guidesService: GuidesServicing
     private let guideCache: GuideCache
@@ -40,6 +42,7 @@ final class AppContainer {
         firstAidAssistant: FirstAidAssisting? = nil,
         alertsService: AlertsServicing = MockAlertsService(),
         familyService: FamilyServicing = MockFamilyService(),
+        fallAlertsService: FallAlertsServicing = MockFallAlertsService(),
         lessonsService: LessonsServicing = MockLessonsService(),
         lessonProgressService: LessonProgressServicing = MockLessonProgressService(),
         lessonProgressStore: LessonProgressStore = LessonProgressStore(),
@@ -65,6 +68,8 @@ final class AppContainer {
         )
         self.alertsService = alertsService
         self.familyService = familyService
+        self.fallAlertsService = fallAlertsService
+        self.fallRelay = FallRelay(service: fallAlertsService)
         self.lessonsService = lessonsService
         self.lessonProgress = LessonProgress(service: lessonProgressService, store: lessonProgressStore)
         self.guidesService = guidesService
@@ -99,6 +104,7 @@ final class AppContainer {
         reportExtractor: FallbackReportExtractor(),
         alertsService: DemoMode.isActive("alerts") ? MockAlertsService() : AlertsAPIService(locationProvider: CoreLocationService()),
         familyService: DemoMode.isActive("family") ? MockFamilyService() : FamilyAPIService(),
+        fallAlertsService: FallAlertsAPIService(),
         lessonsService: LessonsAPIService(),
         lessonProgressService: DemoMode.isActive("learn", "lesson") ? MockLessonProgressService() : LessonProgressAPIService(),
         guidesService: GuidesAPIService(),
@@ -218,7 +224,12 @@ final class AppContainer {
 
     // Family circle screen
     func makeFamilyViewModel() -> FamilyViewModel {
-        FamilyViewModel(service: familyService, locationProvider: locationProvider)
+        FamilyViewModel(service: familyService, locationProvider: locationProvider, fallAlertsService: fallAlertsService)
+    }
+
+    // Apple Watch fall settings, inside Familia
+    func makeFallSettingsViewModel() -> FallSettingsViewModel {
+        FallSettingsViewModel(relay: fallRelay)
     }
 
     // Aprende lesson list with the user's progress

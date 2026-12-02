@@ -122,6 +122,7 @@ Then open `CruzRoja.xcodeproj` in Xcode and run the app. Tests run with Cmd + U 
 
 - [Architecture](docs/architecture/ARCHITECTURE.md): database, system, app and backend diagrams.
 - [Emergency report](docs/emergency-report/README.md): feature flow and files.
+- [Apple Watch fall alerts](docs/fall-detection/README.md) covers Watch signing and push setup.
 - Test cases: `docs/TestCases_*.xlsx`.
 
 Tecnológico de Monterrey, TC2007B, 2026.

@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct CruzRojaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let container = AppContainer.live
 
     init() {
@@ -13,6 +14,7 @@ struct CruzRojaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(container: container)
+                .environment(appDelegate)
         }
     }
 }
