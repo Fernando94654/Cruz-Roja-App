@@ -1,0 +1,35 @@
+# CPR coach: from the camera to a spoken correction, all on the phone
+...@style
+direction: right
+
+title: "CPR coach: counts compressions with the camera and corrects out loud" {class: title}
+
+rescuer: "Rescuer\ndoing compressions" {class: person}
+camera: "Front camera" {class: box}
+pose: "Apple Vision\nfinds shoulders,\nelbows, wrists" {class: box}
+measure: "Measure\ncount · rate · arm angle" {class: focus}
+screen: "Screen\nskeleton · counter · gauge" {class: box}
+
+checks: "Pick one correction (first match wins)" {
+  class: module
+  direction: down
+  pause: "Stopped > 3 s?" {class: decision}
+  arms: "Elbows bent?" {class: decision}
+  rate: "Rate outside\n100-120 / min?" {class: decision}
+  good: "\"Bien, sigue así\"" {class: box}
+  pause -> arms: "no" {class: flow}
+  arms -> rate: "no" {class: flow}
+  rate -> good: "no" {class: flow}
+}
+
+say: "Speak it\n(max one every 4 s)" {class: focus}
+
+rescuer -> camera: "video" {class: main}
+camera -> pose: "each frame" {class: flow}
+pose -> measure {class: flow}
+measure -> screen: "live values" {class: flow}
+measure -> checks.pause {class: flow}
+checks.pause -> say: "\"Continúa\"" {class: flow}
+checks.arms -> say: "\"Estira los brazos\"" {class: flow}
+checks.rate -> say: "\"Más rápido / lento\"" {class: flow}
+checks.good -> say {class: flow}

@@ -1,0 +1,133 @@
+# Shared look for every diagram: plain boxes, thin borders, right-angle lines, one accent color
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    pad: 40
+  }
+}
+
+classes: {
+  title: {
+    shape: text
+    near: top-center
+    style: {
+      font-size: 26
+      bold: true
+      font-color: "#2B3440"
+    }
+  }
+  # Group of related things (a module, a layer, a device)
+  module: {
+    style: {
+      fill: "#F5F7FA"
+      stroke: "#C9D1DC"
+      border-radius: 8
+      font-size: 18
+      font-color: "#2B3440"
+    }
+  }
+  # A regular building block
+  box: {
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#8A9BB0"
+      border-radius: 6
+      font-size: 15
+      font-color: "#2B3440"
+    }
+  }
+  # The part the diagram is about
+  focus: {
+    style: {
+      fill: "#FDECEE"
+      stroke: "#C8102E"
+      border-radius: 6
+      font-size: 15
+      font-color: "#2B3440"
+      bold: true
+    }
+  }
+  person: {
+    shape: person
+    width: 90
+    height: 90
+    style: {
+      fill: "#DCE6F2"
+      stroke: "#8A9BB0"
+      font-color: "#2B3440"
+    }
+  }
+  store: {
+    shape: cylinder
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#8A9BB0"
+      font-color: "#2B3440"
+    }
+  }
+  decision: {
+    shape: diamond
+    style: {
+      fill: "#FFF7E0"
+      stroke: "#C9A227"
+      font-size: 14
+      font-color: "#2B3440"
+    }
+  }
+  note: {
+    shape: text
+    style: {
+      font-size: 13
+      font-color: "#5B6673"
+      italic: true
+    }
+  }
+  flow: {
+    style: {
+      stroke: "#5B6673"
+      font-size: 13
+      font-color: "#5B6673"
+    }
+  }
+  main: {
+    style: {
+      stroke: "#C8102E"
+      stroke-width: 2
+      font-size: 13
+      font-color: "#C8102E"
+    }
+  }
+  # Lucidchart-like table: light header, white rows
+  table: {
+    shape: sql-table
+    style: {
+      fill: "#DCE6F2"
+      stroke: "#FFFFFF"
+      font-color: "#2B3440"
+      font-size: 14
+    }
+  }
+  # A file in a folder tree
+  file: {
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#C9D1DC"
+      stroke-dash: 3
+      border-radius: 6
+      font-size: 14
+      font-color: "#5B6673"
+    }
+  }
+  tree: {
+    style: {
+      stroke: "#AEB8C4"
+    }
+  }
+  fk: {
+    source-arrowhead.shape: cf-one-required
+    style: {
+      stroke: "#8A9BB0"
+    }
+  }
+}

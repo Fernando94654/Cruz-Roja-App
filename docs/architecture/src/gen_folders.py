@@ -1,90 +1,66 @@
-# Generates the folder-tree diagrams: python3 gen_folders.py (writes 05-folders-ios.dot and 06-folders-backend.dot)
+# Generates the folder-tree diagrams: python3 gen_folders.py (writes 05-folders-ios.d2 and 06-folders-backend.d2)
 
-IOS = ("CruzRoja/", "iOS app target", [
-    ("App/", "entry point, RootView (tabs), AppContainer (composition root)", []),
-    ("Core/", "shared infrastructure, no feature logic", [
-        ("Design/", "Theme: colors, fonts, styles", [
-            ("Components/", "errorAlert, LoadErrorView, OfflineCopyNotice, InitialsAvatar", []),
-        ]),
-        ("Networking/", "APIClient, APIConfig, AuthToken (Keychain)", []),
-        ("Persistence/", "JSONFileStore: offline copies of guides, knowledge, profiles", []),
-        ("AI/", "OnDeviceModel: Apple Intelligence availability and JSON answers", []),
-        ("Phone/", "PhoneNumber, EmergencyNumbers (911, crisis line)", []),
-        ("Session/", "SessionStore: signed-in user, sign-out", []),
-        ("Text/", "String helpers: accent-free matching, capitalization", []),
-        ("Speech/", "text-to-speech and dictation (es-MX)", []),
-        ("Location/", "Coordinate, LocationProviding, RecentLocation, Directions", []),
-        ("QR/", "QRCodeGenerator for the medical profile", []),
-        ("Demo/", "DemoMode switches for presentations", []),
-        ("Logging/", "os.Logger categories", []),
-        ("Accessibility/", "SimpleMode setting", []),
+IOS = ("CruzRoja/", "iOS app", [
+    ("App/", "entry point, tabs, AppContainer", []),
+    ("Core/", "shared by all features", [
+        ("Networking/", "APIClient, JWT in Keychain", []),
+        ("Persistence/", "offline copies", []),
+        ("AI/", "Apple Intelligence checks", []),
+        ("Speech/", "voice and dictation", []),
+        ("Location/", "GPS, directions", []),
+        ("Design/", "theme, shared components", []),
+        ("Session/ · Phone/ · Text/", "sign-in, phone numbers, strings", []),
+        ("QR/ · Demo/ · Logging/", "QR codes, demo mode, logs", []),
     ]),
-    ("Features/", "one folder per feature, same 4 subfolders", [
-        ("Emergency/", "SOS, AI report, SMS to operator", [
-            ("Models/", "Codable value types", []),
-            ("Services/", "protocol + API + Mock implementations", []),
-            ("ViewModels/", "@MainActor @Observable state", []),
+    ("Features/", "one folder per feature", [
+        ("Emergency/", "SOS and AI report", [
+            ("Models/", "data", []),
+            ("Services/", "protocol + API + Mock", []),
+            ("ViewModels/", "screen state", []),
             ("Views/", "SwiftUI screens", []),
         ]),
-        ("Assistant/", "first-aid guides + on-device RAG (EmbeddingGemma)", []),
-        ("CPRCoach/", "camera CPR coach (Vision body pose)", []),
-        ("Calm/", "AI calm coach for panic attacks, Siri shortcut", []),
-        ("SimpleMode/", "large-button home for older adults", []),
-        ("Alerts/", "official alerts + community reports", []),
-        ("Family/", "family circle, wellbeing checks", []),
-        ("Learn/", "lessons, videos, progress", []),
-        ("MedicalProfile/", "profile, dependents, QR", []),
-        ("Auth/", "login and sign-up", []),
+        ("Assistant/ · CPRCoach/ · Calm/", "first aid, CPR camera, calm coach", []),
+        ("Family/ · Alerts/ · Learn/", "family circle, alerts, lessons", []),
+        ("MedicalProfile/ · Auth/ · SimpleMode/", "profile, sign-in, large buttons", []),
     ]),
+    ("Resources/", "first-aid knowledge, embedding model", []),
 ])
 
-BACKEND = ("backend/", "Python package enlace-vital-backend", [
+BACKEND = ("backend/", "Web API (Python)", [
     ("app/", "FastAPI application", [
-        ("main.py", "creates the app and registers routers", []),
-        ("smn_alerts.py", "imports SMN CAP alerts into official_alerts", []),
-        ("routers/", "Controllers: one module per resource", []),
-        ("services/", "logic shared by routers (medical.py: own and dependent profiles)", []),
-        ("schemas/", "Views: Pydantic request/response DTOs", [
-            ("common.py", "UtcDatetime, TenDigitPhone, non_blank", []),
-        ]),
-        ("models/", "Models: SQLAlchemy ORM tables by domain", []),
-        ("auth.py", "JWT + argon2, get_current_user", []),
-        ("crypto.py", "Fernet encryption of medical data", []),
-        ("db.py / deps.py", "engine, session per request", []),
-        ("utils.py", "utcnow, point_wkt, read_all", []),
+        ("main.py", "registers the routers", []),
+        ("routers/", "endpoints, one per resource", []),
+        ("services/", "logic shared by routers", []),
+        ("schemas/", "JSON in and out (Pydantic)", []),
+        ("models/", "tables (SQLAlchemy)", []),
+        ("auth.py · crypto.py", "JWT, encrypted medical data", []),
+        ("db.py · deps.py · utils.py", "database session, helpers", []),
     ]),
-    ("alembic/versions/", "schema migrations 0001-0017", []),
-    ("scripts/", "seed.py, sync_official_alerts.py, load_knowledge.py", []),
-    ("tests/", "pytest against a throwaway Postgres DB", []),
-    ("pyproject.toml", "dependencies and tooling", []),
+    ("alembic/versions/", "migrations 0001-0017", []),
+    ("scripts/", "seed, alerts sync, knowledge", []),
+    ("tests/", "pytest", []),
 ])
 
 
 def emit(tree, title, path):
-    lines = ['// Generated by gen_folders.py',
-             'digraph folders {',
-             f'  graph [rankdir=LR, fontname="Helvetica", nodesep=0.12, ranksep=0.45, pad=0.4, label=<<b>{title}</b>>, labelloc=t, fontsize=22];',
-             '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.15,0.06"];',
-             '  edge [color="#999999", arrowhead=none, tailport=e, headport=w];']
+    lines = ["# Generated by gen_folders.py; edit the trees there", "...@style", "direction: right", "",
+             f'title: "{title}" {{class: title}}', ""]
     counter = [0]
 
     def walk(node, depth, parent):
         name, note, children = node
         counter[0] += 1
         nid = f"n{counter[0]}"
-        folder = name.endswith("/")
-        fill = "#C8102E" if depth == 0 else ("#FDECEE" if folder else "#FFFFFF")
-        font = "white" if depth == 0 else "black"
-        lines.append(f'  {nid} [label=<<b>{name}</b><br/><font point-size="10">{note}</font>>, fillcolor="{fill}", fontcolor="{font}", color="#C8102E"];')
+        kind = "focus" if depth == 0 else "box" if name.endswith("/") else "file"
+        lines.append(f'{nid}: "{name}\\n{note}" {{class: {kind}}}')
         if parent:
-            lines.append(f'  {parent} -> {nid};')
+            lines.append(f"{parent} -- {nid} {{class: tree}}")
         for child in children:
             walk(child, depth + 1, nid)
 
     walk(tree, 0, None)
-    lines.append('}')
     open(path, "w").write("\n".join(lines) + "\n")
 
 
-emit(IOS, "Enlace Vital - iOS app folder structure (feature-first MVVM)", "05-folders-ios.dot")
-emit(BACKEND, "Enlace Vital - Web API folder structure (layered MVC)", "06-folders-backend.dot")
+emit(IOS, "iOS app folders: feature-first MVVM", "05-folders-ios.d2")
+emit(BACKEND, "Web API folders: routers, services, schemas, models", "06-folders-backend.d2")

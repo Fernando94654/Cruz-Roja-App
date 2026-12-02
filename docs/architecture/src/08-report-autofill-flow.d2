@@ -1,0 +1,28 @@
+# Emergency report: from what the person says to the operator's map
+...@style
+direction: right
+
+title: "Emergency report: on-device AI fills it, the operator gets a link" {class: title}
+
+person: "Person in an emergency" {class: person}
+
+phone: "iPhone (everything here runs on the device)" {
+  class: module
+  describe: "Types or dictates\nwhat is happening" {class: box}
+  available: "Apple Intelligence\navailable?" {class: decision}
+  ai: "Foundation Models\nfills fields + summary" {class: focus}
+  rules: "Keyword rules\nfill the fields" {class: box}
+  review: "Review, add GPS\nlocation, send" {class: box}
+  describe -> available {class: flow}
+  available -> ai: "yes" {class: flow}
+  available -> rules: "no" {class: flow}
+  ai -> review {class: flow}
+  rules -> review {class: flow}
+}
+
+save: "Web API\nsaves report + random link" {class: focus}
+operator: "Cruz Roja operator\nopens the link: report,\nmedical data, map" {class: person}
+
+person -> phone.describe {class: flow}
+phone.review -> save: "POST /emergency-reports" {class: main}
+save -> operator: "SMS with link" {class: main}
