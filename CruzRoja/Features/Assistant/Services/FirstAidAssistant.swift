@@ -5,20 +5,13 @@ protocol FirstAidAssisting: Sendable {
     func answer(_ question: String) async -> AssistantAnswer
 }
 
-// Mocked assistant: picks a guide by keyword
+// Offline assistant: picks a guide by keyword
 struct KeywordFirstAidAssistant: FirstAidAssisting {
-    var delay: Duration = .seconds(1.4)
     // Latest guides from the server when cached, the bundled ones otherwise
     var guides: @Sendable () -> [FirstAidGuide] = { FirstAidGuide.bundled }
 
-    // Waits briefly so it feels like a search, then answers
-    func answer(_ question: String) async -> AssistantAnswer {
-        try? await Task.sleep(for: delay)
-        return search(question)
-    }
-
     // Picks the guide whose keywords match the text most, or general advice
-    func search(_ question: String) -> AssistantAnswer {
+    func answer(_ question: String) -> AssistantAnswer {
         let text = question.lowercased()
 
         // Each guide scores one point per keyword found in the text; the highest score wins.

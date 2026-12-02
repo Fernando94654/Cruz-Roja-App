@@ -192,15 +192,15 @@ struct LessonsChecks {
         await empty.load()
         assert(empty.hasLoaded && empty.lessons.isEmpty && empty.errorMessage == nil)
 
-        let assistant = KeywordFirstAidAssistant(delay: .zero)
+        let assistant = KeywordFirstAidAssistant()
         let phrases = ["no respira", "atragantando", "sangra", "quemó"]
         for (phrase, expected) in zip(phrases, ["cardiac_arrest", "choking", "bleeding", "burn"]) {
-            let answer = assistant.search(phrase)
+            let answer = assistant.answer(phrase)
             assert(answer.guide?.id == expected)
             assert(retry.lessons.first { $0.guideID == expected }?.id == fixtures.first { $0.guideID == expected }?.id)
         }
         for phrase in ["convulsiones", "desmayó", "hola"] {
-            let guideID = assistant.search(phrase).guide?.id ?? ""
+            let guideID = assistant.answer(phrase).guide?.id ?? ""
             assert(retry.lessons.first { $0.guideID == guideID } == nil)
         }
         let speech = SilentSpeech()
@@ -232,9 +232,9 @@ struct LessonsChecks {
         assert(guideCache.load() == FirstAidGuide.bundled) // an empty answer is ignored
         guideCache.save(served)
         assert(guideCache.load().map(\.id) == ["allergy"])
-        let cachedAssistant = KeywordFirstAidAssistant(delay: .zero, guides: { guideCache.load() })
-        assert(cachedAssistant.search("tiene una alergia").guide?.id == "allergy")
-        assert(cachedAssistant.search("sangra").guide == nil) // only the server's guides are searched
+        let cachedAssistant = KeywordFirstAidAssistant(guides: { guideCache.load() })
+        assert(cachedAssistant.answer("tiene una alergia").guide?.id == "allergy")
+        assert(cachedAssistant.answer("sangra").guide == nil) // only the server's guides are searched
         try? FileManager.default.removeItem(at: cacheFolder)
 
         // Lesson progress: local first, synced only while signed in

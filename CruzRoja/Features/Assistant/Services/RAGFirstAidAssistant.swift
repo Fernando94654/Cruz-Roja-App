@@ -7,7 +7,8 @@ import FoundationModels
 // Without the model it shows the closest topic, and if search fails it uses the keywords.
 struct RAGFirstAidAssistant: FirstAidAssisting {
     let retriever: KnowledgeRetriever
-    let fallback: KeywordFirstAidAssistant
+    // Latest guides from the server when cached, the bundled ones otherwise
+    var guides: @Sendable () -> [FirstAidGuide] = { FirstAidGuide.bundled }
     var useAppleModel = true
 
     static let instructions = """
@@ -32,7 +33,7 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
 
     func answer(_ question: String) async -> AssistantAnswer {
         guard let topics = try? await retriever.search(question), var best = topics.first else {
-            return fallback.search(question)
+            return KeywordFirstAidAssistant(guides: guides).answer(question)
         }
         if useAppleModel, let index = await TopicPicker.pick(question, titles: topics.map(\.title)) {
             best = topics[index]
@@ -49,7 +50,7 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
 
     private func guide(for topic: String) -> FirstAidGuide? {
         guard let id = Self.guideForTopic[topic] else { return nil }
-        return fallback.guides().first { $0.id == id && !$0.steps.isEmpty }
+        return guides().first { $0.id == id && !$0.steps.isEmpty }
     }
 
     // Returns nil if the phone doesn't have the model or it fails
