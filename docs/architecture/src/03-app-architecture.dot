@@ -30,6 +30,7 @@ digraph app {
     label=<<b>Core/</b> - shared infrastructure>; fontsize=14; style="rounded,filled"; fillcolor="#EEF7EE"; color="#6DBF6D";
     net [label=<<b>Networking</b><br/><font point-size="10">APIClient (async URLSession)<br/>APIConfig · AuthToken (Keychain)</font>>];
     corelist [label=<<b>Speech · Location · QR · Design · Demo · Logging · Accessibility</b><br/><font point-size="10">SpeechService, SpeechDictation, CoreLocationService,<br/>QRCodeGenerator, Theme, DemoMode, Log, SimpleMode</font>>];
+    shared [label=<<b>Shared building blocks</b><br/><font point-size="10">JSONFileStore (offline copies) · OnDeviceModel (Apple Intelligence)<br/>PhoneNumber · SessionStore · Design/Components</font>>];
   }
 
   backend [label=<<b>Enlace Vital API</b><br/><font point-size="10">FastAPI · REST/JSON</font>>, shape=cylinder, fillcolor="#FFF4E5", color="#E0A84F"];
@@ -49,6 +50,7 @@ digraph app {
   apiimpl -> net;
   ai -> corelist [style=invis];
   vm -> corelist [label="Dictating, LocationProviding", style=dashed];
+  vm -> shared [label="caches, AI, phone", style=dashed];
   net -> backend [label="HTTPS + Bearer JWT", color="#C8102E", penwidth=2];
   { rank=same; view; others; }
 }

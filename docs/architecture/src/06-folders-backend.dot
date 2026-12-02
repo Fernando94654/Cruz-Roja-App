@@ -28,7 +28,7 @@ digraph folders {
   n2 -> n12;
   n13 [label=<<b>utils.py</b><br/><font point-size="10">utcnow, point_wkt, read_all</font>>, fillcolor="#FFFFFF", fontcolor="black", color="#C8102E"];
   n2 -> n13;
-  n14 [label=<<b>alembic/versions/</b><br/><font point-size="10">schema migrations 0001-0016</font>>, fillcolor="#FDECEE", fontcolor="black", color="#C8102E"];
+  n14 [label=<<b>alembic/versions/</b><br/><font point-size="10">schema migrations 0001-0017</font>>, fillcolor="#FDECEE", fontcolor="black", color="#C8102E"];
   n1 -> n14;
   n15 [label=<<b>scripts/</b><br/><font point-size="10">seed.py, sync_official_alerts.py, load_knowledge.py</font>>, fillcolor="#FDECEE", fontcolor="black", color="#C8102E"];
   n1 -> n15;

@@ -18,7 +18,7 @@ digraph autofill {
   subgraph cluster_ai {
     label=<<b>3. Extract the fields</b> - Services/ (on device)>; fontsize=13; style="rounded,filled"; fillcolor="#FFF4E5"; color="#E0A84F";
     proto [label=<<b>«protocol» ReportExtracting</b><br/><font point-size="10" color="#C8102E">ReportExtractor.swift</font>>, fillcolor="#F4F9FF"];
-    fallback [label=<<b>Is Apple Intelligence available?</b><br/>prewarm() loads the model early<br/><font point-size="10" color="#C8102E">FallbackReportExtractor.swift</font>>];
+    fallback [label=<<b>Is Apple Intelligence available?</b><br/>OnDeviceModel.isAvailable · prewarm() loads the model early<br/><font point-size="10" color="#C8102E">FallbackReportExtractor.swift</font>>];
     fm [label=<<b>Foundation Models</b><br/>@Generable ReportDraft, @Guide limits each field<br/>fields + summary<br/><font point-size="10" color="#C8102E">FoundationModelReportExtractor.swift</font>>];
     rules [label=<<b>Spanish keyword rules</b><br/><font point-size="10" color="#C8102E">RuleBasedReportExtractor (ReportExtractor.swift)</font>>];
   }

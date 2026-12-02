@@ -3,10 +3,17 @@
 IOS = ("CruzRoja/", "iOS app target", [
     ("App/", "entry point, RootView (tabs), AppContainer (composition root)", []),
     ("Core/", "shared infrastructure, no feature logic", [
-        ("Design/", "Theme: colors, fonts, styles", []),
+        ("Design/", "Theme: colors, fonts, styles", [
+            ("Components/", "errorAlert, LoadErrorView, OfflineCopyNotice, InitialsAvatar", []),
+        ]),
         ("Networking/", "APIClient, APIConfig, AuthToken (Keychain)", []),
+        ("Persistence/", "JSONFileStore: offline copies of guides, knowledge, profiles", []),
+        ("AI/", "OnDeviceModel: Apple Intelligence availability and JSON answers", []),
+        ("Phone/", "PhoneNumber, EmergencyNumbers (911, crisis line)", []),
+        ("Session/", "SessionStore: signed-in user, sign-out", []),
+        ("Text/", "String helpers: accent-free matching, capitalization", []),
         ("Speech/", "text-to-speech and dictation (es-MX)", []),
-        ("Location/", "Coordinate, LocationProviding, CoreLocationService", []),
+        ("Location/", "Coordinate, LocationProviding, RecentLocation, Directions", []),
         ("QR/", "QRCodeGenerator for the medical profile", []),
         ("Demo/", "DemoMode switches for presentations", []),
         ("Logging/", "os.Logger categories", []),
@@ -27,7 +34,7 @@ IOS = ("CruzRoja/", "iOS app target", [
         ("Family/", "family circle, wellbeing checks", []),
         ("Learn/", "lessons, videos, progress", []),
         ("MedicalProfile/", "profile, dependents, QR", []),
-        ("Auth/", "login and session", []),
+        ("Auth/", "login and sign-up", []),
     ]),
 ])
 
@@ -46,7 +53,7 @@ BACKEND = ("backend/", "Python package enlace-vital-backend", [
         ("db.py / deps.py", "engine, session per request", []),
         ("utils.py", "utcnow, point_wkt, read_all", []),
     ]),
-    ("alembic/versions/", "schema migrations 0001-0016", []),
+    ("alembic/versions/", "schema migrations 0001-0017", []),
     ("scripts/", "seed.py, sync_official_alerts.py, load_knowledge.py", []),
     ("tests/", "pytest against a throwaway Postgres DB", []),
     ("pyproject.toml", "dependencies and tooling", []),
