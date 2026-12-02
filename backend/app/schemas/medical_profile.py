@@ -1,9 +1,10 @@
-import re
 import uuid
-from datetime import date, datetime, timezone
-from typing import Literal
+from datetime import date
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.common import TenDigitPhone, UtcDatetime, non_blank
 
 BloodTypeValue = Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "unknown"]
 
@@ -15,43 +16,19 @@ MAX_ITEM_LENGTH = 120
 class EmergencyContactSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    name: str = Field(min_length=1, max_length=120)
-    relationship: str = Field(min_length=1, max_length=60)
-    phone: str
-
-    @field_validator("name", "relationship")
-    @classmethod
-    def not_blank(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("no puede estar vacío")
-        return value
-
-    @field_validator("phone")
-    @classmethod
-    def ten_digits(cls, value: str) -> str:
-        digits = re.sub(r"\D", "", value)
-        if len(digits) != 10:
-            raise ValueError("el teléfono debe tener 10 dígitos")
-        return digits
+    name: Annotated[str, Field(min_length=1, max_length=120), non_blank()]
+    relationship: Annotated[str, Field(min_length=1, max_length=60), non_blank()]
+    phone: TenDigitPhone
 
 
 class MedicalProfileIn(BaseModel):
-    full_name: str = Field(min_length=1, max_length=120)
+    full_name: Annotated[str, Field(min_length=1, max_length=120), non_blank("el nombre es obligatorio")]
     date_of_birth: date | None = None
     blood_type: BloodTypeValue = "unknown"
     allergies: list[str] = Field(default_factory=list, max_length=MAX_ITEMS)
     conditions: list[str] = Field(default_factory=list, max_length=MAX_ITEMS)
     medications: list[str] = Field(default_factory=list, max_length=MAX_ITEMS)
     contacts: list[EmergencyContactSchema] = Field(default_factory=list, max_length=MAX_CONTACTS)
-
-    @field_validator("full_name")
-    @classmethod
-    def name_required(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("el nombre es obligatorio")
-        return value
 
     @field_validator("date_of_birth")
     @classmethod
@@ -74,40 +51,17 @@ class MedicalProfileIn(BaseModel):
         return cleaned
 
 
-def iso_utc(value: datetime) -> str:
-    # ISO 8601 in UTC without microseconds, the format iOS parses as is
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
 class MedicalProfileOut(MedicalProfileIn):
     user_id: uuid.UUID
-    updated_at: datetime
-
-    @field_serializer("updated_at")
-    def serialize_updated_at(self, value: datetime) -> str:
-        return iso_utc(value)
+    updated_at: UtcDatetime
 
 
 class DependentProfileIn(MedicalProfileIn):
     """Profile of someone the user looks after: same fields plus how they are related."""
 
-    relationship: str = Field(min_length=1, max_length=60)
-
-    @field_validator("relationship")
-    @classmethod
-    def relationship_required(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("el parentesco es obligatorio")
-        return value
+    relationship: Annotated[str, Field(min_length=1, max_length=60), non_blank("el parentesco es obligatorio")]
 
 
 class DependentProfileOut(DependentProfileIn):
     id: uuid.UUID
-    updated_at: datetime
-
-    @field_serializer("updated_at")
-    def serialize_updated_at(self, value: datetime) -> str:
-        return iso_utc(value)
+    updated_at: UtcDatetime

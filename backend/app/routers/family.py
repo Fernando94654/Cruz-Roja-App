@@ -1,7 +1,5 @@
-import re
-import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -23,6 +21,8 @@ from app.schemas.family import (
     SharingIn,
     WellbeingRequestOut,
 )
+from app.schemas.common import digits_only
+from app.utils import utcnow
 
 # The user always comes from the sign-in token, so nobody can act as someone else
 router = APIRouter(prefix="/family", tags=["Family"])
@@ -36,16 +36,8 @@ MEMBER_STATUS = {
 }
 
 
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def digits(phone: str | None) -> str | None:
-    return re.sub(r"\D", "", phone) if phone else None
-
-
 def contacts_of(user: User) -> set[str]:
-    return {c for c in (user.email.lower(), digits(user.phone)) if c}
+    return {c for c in (user.email.lower(), digits_only(user.phone or "")) if c}
 
 
 def memberships_of(db: Session, user_id: uuid.UUID) -> list[CircleMember]:
@@ -59,7 +51,7 @@ def own_circle(db: Session, me: User) -> Circle:
     if chosen := admin or next(iter(memberships), None):
         return db.get(Circle, chosen.circle_id)
 
-    circle = Circle(name="Familia", created_by=me.id)
+    circle = Circle()
     db.add(circle)
     db.flush()
     db.add(CircleMember(circle_id=circle.id, user_id=me.id, role=CircleRole.admin))
@@ -70,7 +62,7 @@ def own_circle(db: Session, me: User) -> Circle:
 def received_query(me: User):
     return select(CircleInvitation).where(
         CircleInvitation.status == InvitationStatus.pending,
-        CircleInvitation.expires_at > now(),
+        CircleInvitation.expires_at > utcnow(),
         CircleInvitation.contact.in_(contacts_of(me)),
     )
 
@@ -128,8 +120,8 @@ def build_family(db: Session, me: User) -> FamilyOut:
             phone=user.phone,
             status=MEMBER_STATUS[check.status] if check else "unknown",
             updated_at=(check.answered_at or check.created_at) if check else membership.joined_at,
-            shares_location=membership.shares_location,
-            coordinate=locations.get(user_id) if membership.shares_location else None,
+            shares_location=user.shares_location,
+            coordinate=locations.get(user_id) if user.shares_location else None,
         ))
 
     sent = db.scalars(
@@ -137,7 +129,7 @@ def build_family(db: Session, me: User) -> FamilyOut:
         .where(
             CircleInvitation.invited_by == me.id,
             CircleInvitation.status == InvitationStatus.pending,
-            CircleInvitation.expires_at > now(),
+            CircleInvitation.expires_at > utcnow(),
         )
         .order_by(CircleInvitation.created_at.desc())
     )
@@ -166,7 +158,7 @@ def build_family(db: Session, me: User) -> FamilyOut:
         sent_invitations=[invitation_out(i) for i in sent],
         received_invitations=[invitation_out(i, from_name) for i, from_name in received],
         wellbeing_request=request,
-        shares_location=all(m.shares_location for m in memberships),
+        shares_location=me.shares_location,
     )
 
 
@@ -209,19 +201,18 @@ def invite(data: InvitationIn, me: User = Depends(get_current_user), db: Session
         CircleInvitation.invited_by == me.id,
         CircleInvitation.contact == data.contact,
         CircleInvitation.status == InvitationStatus.pending,
-        CircleInvitation.expires_at > now(),
+        CircleInvitation.expires_at > utcnow(),
     ))
     if duplicate:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Ya invitaste a ese contacto")
 
-    sent_at = now()
+    sent_at = utcnow()
     db.add(CircleInvitation(
         circle_id=own_circle(db, me).id,
         invited_by=me.id,
         name=data.name,
         contact=data.contact,
         relationship=data.relationship,
-        token=secrets.token_urlsafe(32),
         created_at=sent_at,
         expires_at=sent_at + timedelta(days=INVITATION_DAYS),
     ))
@@ -263,7 +254,6 @@ def answer_invitation(
                 circle_id=invitation.circle_id,
                 user_id=me.id,
                 relationship=invitation.relationship,
-                shares_location=all(m.shares_location for m in memberships_of(db, me.id)),
             ))
     db.commit()
     return build_family(db, me)
@@ -275,7 +265,7 @@ def ask_if_ok(member_id: uuid.UUID, me: User = Depends(get_current_user), db: Se
     # One pending question at a time, so nobody gets flooded
     if not pending_checks_for(db, member_id):
         db.add(WellbeingCheck(user_id=member_id, requested_by=me.id,
-                              status=WellbeingStatus.no_response, created_at=now()))
+                              status=WellbeingStatus.no_response, created_at=utcnow()))
         db.commit()
     return build_family(db, me)
 
@@ -286,7 +276,7 @@ def answer_wellbeing(data: AnswerIn, me: User = Depends(get_current_user), db: S
     if not pending:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Nadie te ha preguntado nada")
     # One answer reaches everyone who asked
-    answered_at = now()
+    answered_at = utcnow()
     for check in pending:
         check.status = WellbeingStatus(data.status)
         check.answered_at = answered_at
@@ -314,7 +304,6 @@ def remove_member(
 @router.put("/sharing", response_model=FamilyOut)
 def set_sharing(data: SharingIn, me: User = Depends(get_current_user), db: Session = Depends(get_db)) -> FamilyOut:
     own_circle(db, me)
-    for membership in memberships_of(db, me.id):
-        membership.shares_location = data.shares_location
+    me.shares_location = data.shares_location
     db.commit()
     return build_family(db, me)

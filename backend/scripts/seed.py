@@ -13,8 +13,6 @@ from app.models import (
     CircleInvitation,
     CircleMember,
     CommunityReport,
-    DependentContact,
-    DependentProfile,
     EmergencyContact,
     MedicalProfile,
     OfficialAlert,
@@ -57,19 +55,18 @@ def main():
         s.add_all([me, carmen, *(f[0] for f in family)])
         s.flush()
 
-        s.add(MedicalProfile(
-            user_id=me.id,
+        own = MedicalProfile(
+            owner_id=me.id,
             full_name="María López",
             date_of_birth=date(1958, 3, 14),
             blood_type=BloodType.o_pos,
             allergies=encrypt_list(["Penicilina"]),
             conditions=encrypt_list(["Asma"]),
             medications=encrypt_list(["Salbutamol"]),
-        ))
-        s.add(EmergencyContact(user_id=me.id, name="Ana López", relationship="Hija", phone="8112345678"))
+        )
 
         # Someone the demo user looks after who doesn't use the app
-        grandma = DependentProfile(
+        grandma = MedicalProfile(
             owner_id=me.id,
             relationship="Abuela",
             full_name="Rosa Martínez",
@@ -79,19 +76,21 @@ def main():
             conditions=encrypt_list(["Diabetes tipo 2", "Hipertensión"]),
             medications=encrypt_list(["Metformina", "Losartán"]),
         )
-        s.add(grandma)
+        s.add_all([own, grandma])
         s.flush()
-        s.add(DependentContact(dependent_id=grandma.id, name="Luis Martínez", relationship="Hijo", phone="8123456789"))
+        s.add(EmergencyContact(profile_id=own.id, name="Ana López", relationship="Hija", phone="8112345678"))
+        s.add(EmergencyContact(profile_id=grandma.id, name="Luis Martínez", relationship="Hijo", phone="8123456789"))
 
-        circle = Circle(name="Familia", created_by=me.id)
-        carmens = Circle(name="Familia", created_by=carmen.id)
+        circle = Circle()
+        carmens = Circle()
         s.add_all([circle, carmens])
         s.flush()
         s.add(CircleMember(circle_id=circle.id, user_id=me.id, role=CircleRole.admin))
         s.add(CircleMember(circle_id=carmens.id, user_id=carmen.id, role=CircleRole.admin))
         s.add(UserLocation(user_id=me.id, location=point(25.6516, -100.2895)))
         for u, relationship, shares, lat, lng in family:
-            s.add(CircleMember(circle_id=circle.id, user_id=u.id, relationship=relationship, shares_location=shares))
+            u.shares_location = shares
+            s.add(CircleMember(circle_id=circle.id, user_id=u.id, relationship=relationship))
             s.add(UserLocation(user_id=u.id, location=point(lat, lng)))
 
         s.add(OfficialAlert(
@@ -119,10 +118,10 @@ def main():
             WellbeingCheck(user_id=me.id, requested_by=jorge.id, status=WellbeingStatus.no_response,
                            created_at=now - timedelta(minutes=5)),
             CircleInvitation(circle_id=circle.id, invited_by=me.id, name="Pedro López", contact="8110000006",
-                             relationship="Nieto", token="seed-pedro", created_at=now - timedelta(hours=2),
+                             relationship="Nieto", created_at=now - timedelta(hours=2),
                              expires_at=now + timedelta(days=7)),
             CircleInvitation(circle_id=carmens.id, invited_by=carmen.id, name="María López", contact="8110000001",
-                             relationship="Otro", token="seed-carmen", created_at=now - timedelta(days=1),
+                             relationship="Otro", created_at=now - timedelta(days=1),
                              expires_at=now + timedelta(days=6)),
         ])
 

@@ -53,6 +53,18 @@ Migration `0005` added the publisher and ordered steps columns. The four YouTube
 
 Migration `0008` adds dependent medical profiles after the family-circle migration. This keeps the merged Alembic history in one sequence.
 
+Migrations `0013`-`0016` remove repeated data. Dependents move into `medical_profiles` (with a `relationship`, null for the user's own profile) and their contacts into `emergency_contacts`, keeping their ids. Confirmations and false flags become `community_report_votes`. `shares_location` moves from every circle membership to `users`. `devices`, `users.role`, `qr_token`, `circles.name`/`created_by`, `circle_invitations.token` and `wellbeing_checks.report_id` are dropped. The API responses don't change. Every migration has a `downgrade` that restores the old tables and their data.
+
+Back up Supabase before applying them, and keep `MEDICAL_DATA_KEY` with the dump, since the medical lists are encrypted with it:
+
+```bash
+# Session pooler URL without +psycopg; only the public schema
+pg_dump "postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require" \
+  -n public -Fc -f enlace_vital_$(date +%F).dump
+# Restore into a local database to rehearse, or back into Supabase if needed
+pg_restore --clean --if-exists --no-owner -d "<target url>" enlace_vital_YYYY-MM-DD.dump
+```
+
 ```bash
 # From backend, using the DATABASE_URL configured for the app, after checking its current revision:
 .venv/bin/alembic upgrade head

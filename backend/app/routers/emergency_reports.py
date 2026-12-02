@@ -1,6 +1,5 @@
 import os
 import secrets
-from datetime import datetime, timezone
 from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -13,6 +12,7 @@ from app.deps import get_db
 from app.models import EmergencyReport
 from app.models.reports import ReportingFor, ReportStatus
 from app.schemas.emergency_report import EmergencyReportCreated, EmergencyReportIn
+from app.utils import point_wkt, utcnow
 
 router = APIRouter(tags=["Emergency reports"])
 
@@ -31,9 +31,9 @@ def create_report(data: EmergencyReportIn, request: Request, db: Session = Depen
         **fields,
         reporting_for=ReportingFor(data.reporting_for),
         ai_summary=data.summary,
-        location=f"SRID=4326;POINT({data.longitude} {data.latitude})",
+        location=point_wkt(data.latitude, data.longitude),
         status=ReportStatus.sent,
-        sent_at=datetime.now(timezone.utc),
+        sent_at=utcnow(),
         share_token=secrets.token_urlsafe(12),
     )
     db.add(report)

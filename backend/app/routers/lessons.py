@@ -1,9 +1,8 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy import delete, literal, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -11,17 +10,15 @@ from app.deps import get_db
 from app.models.learning import Lesson, LessonCompletion
 from app.models.users import User
 from app.schemas.lesson import LessonCompletionOut, LessonCompletionsIn, LessonOut
+from app.utils import read_all
 
 router = APIRouter(prefix="/lessons", tags=["Lessons"])
 
 
 @router.get("", response_model=list[LessonOut])
 def read_lessons(db: Session = Depends(get_db)) -> list[LessonOut]:
-    try:
-        rows = db.scalars(select(Lesson).order_by(Lesson.position, Lesson.id)).all()
-    except SQLAlchemyError:
-        raise HTTPException(503, detail="Las lecciones no están disponibles. Intenta de nuevo.") from None
-    return [LessonOut.model_validate(row) for row in rows]
+    return read_all(db, select(Lesson).order_by(Lesson.position, Lesson.id), LessonOut,
+                    "Las lecciones no están disponibles. Intenta de nuevo.")
 
 
 def completions_of(db: Session, me: User) -> list[LessonCompletionOut]:

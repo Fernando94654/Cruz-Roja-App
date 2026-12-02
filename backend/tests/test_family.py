@@ -4,16 +4,9 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 
-from app.auth import create_token
-from app.models import Circle, CircleInvitation, CircleMember, User, UserLocation, WellbeingCheck
+from app.models import Circle, CircleInvitation, CircleMember, UserLocation, WellbeingCheck
 from app.models.circles import CircleRole, WellbeingStatus
-
-
-def make_user(db, name, email, phone=None):
-    user = User(email=email, password_hash="x", name=name, phone=phone)
-    db.add(user)
-    db.flush()
-    return user
+from tests.helpers import auth, make_user
 
 
 @pytest.fixture()
@@ -22,13 +15,14 @@ def people(db):
     maria = make_user(db, "María", "maria@example.com", "8110000001")
     ana = make_user(db, "Ana", "ana@example.com", "8110000002")
     jorge = make_user(db, "Jorge", "jorge@example.com", "8110000003")
-    circle = Circle(name="Familia", created_by=maria.id)
+    jorge.shares_location = False
+    circle = Circle()
     db.add(circle)
     db.flush()
     db.add_all([
         CircleMember(circle_id=circle.id, user_id=maria.id, role=CircleRole.admin),
         CircleMember(circle_id=circle.id, user_id=ana.id, relationship="Hija"),
-        CircleMember(circle_id=circle.id, user_id=jorge.id, relationship="Pareja", shares_location=False),
+        CircleMember(circle_id=circle.id, user_id=jorge.id, relationship="Pareja"),
         UserLocation(user_id=ana.id, location="SRID=4326;POINT(-100.3 25.66)"),
         UserLocation(user_id=jorge.id, location="SRID=4326;POINT(-100.28 25.645)"),
     ])
@@ -38,10 +32,6 @@ def people(db):
 
 def url(path=""):
     return f"/family{path}"
-
-
-def auth(user):
-    return {"Authorization": f"Bearer {create_token(user.id)}"}
 
 
 def member(data, name):
@@ -80,7 +70,7 @@ def test_rejects_bad_tokens(client, token):
 
 
 def test_rejects_token_of_deleted_user(client):
-    assert client.get(url(), headers={"Authorization": f"Bearer {create_token(uuid.uuid4())}"}).status_code == 401
+    assert client.get(url(), headers=auth(uuid.uuid4())).status_code == 401
 
 
 def test_ask_answer_and_status_flow(client, people):
@@ -203,7 +193,7 @@ def test_expired_invitations_are_hidden(client, db, people):
     past = datetime.now(timezone.utc) - timedelta(days=1)
     circle_id = db.query(CircleMember).filter_by(user_id=maria.id).one().circle_id
     db.add(CircleInvitation(circle_id=circle_id, invited_by=maria.id, name="Pedro",
-                            contact="8110000009", token="t", created_at=past, expires_at=past))
+                            contact="8110000009", created_at=past, expires_at=past))
     db.flush()
     assert client.get(url(), headers=auth(pedro)).json()["received_invitations"] == []
     assert client.get(url(), headers=auth(maria)).json()["sent_invitations"] == []
