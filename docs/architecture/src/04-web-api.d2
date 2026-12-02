@@ -1,0 +1,34 @@
+# C4 level 3: the Web API's layers and the path of one request
+...@style
+direction: right
+
+title: "Enlace Vital - Web API: FastAPI, layered: routers → services → models" {class: title}
+
+app: "iPhone app" {class: person}
+
+api: "backend/app" {
+  class: module
+  main: "main.py\nregisters routers" {class: box}
+  routers: "routers/\none per resource\n(Controller)" {class: focus}
+  schemas: "schemas/\nPydantic JSON\n(View)" {class: box}
+  services: "services/\nshared logic" {class: box}
+  models: "models/\nSQLAlchemy tables\n(Model)" {class: box}
+
+  helpers: "Helpers" {
+    class: module
+    auth: "auth.py\nJWT + argon2" {class: box}
+    crypto: "crypto.py\nencrypts medical data" {class: box}
+  }
+
+  main -> routers: "route" {class: flow}
+  routers -> schemas: "validate in,\nshape out" {class: flow}
+  routers -> services {class: flow}
+  routers -> models {class: flow}
+  services -> models {class: flow}
+  routers -> helpers: "who is it?\ndecrypt" {class: flow}
+}
+
+db: "PostgreSQL + PostGIS\n(Alembic migrations)" {class: store}
+
+app -> api.main: "HTTPS request" {class: main}
+api.models -> db: "SQL" {class: main}

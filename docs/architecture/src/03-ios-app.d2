@@ -1,0 +1,43 @@
+# C4 level 3: the iOS app's building blocks, with Emergency as the example feature
+...@style
+direction: right
+
+title: "Enlace Vital - iOS app: SwiftUI + MVVM, one folder per feature" {class: title}
+
+app: "App" {
+  class: module
+  container: "AppContainer\nbuilds services once,\ncreates each ViewModel" {class: focus}
+}
+
+feature: "Features/<Feature>   (e.g. Emergency)" {
+  class: module
+  view: "View\nSwiftUI screen" {class: box}
+  vm: "ViewModel\n@Observable state + actions" {class: focus}
+  model: "Model\nCodable values" {class: box}
+  service: "Service protocol" {class: box}
+  real: "API service" {class: box}
+  mock: "Mock service\npreviews · tests · demo" {class: box}
+
+  view -> vm: "actions" {class: flow}
+  vm -> model: "uses" {class: flow}
+  vm -> service: "async calls" {class: flow}
+  service -> real: "real" {class: flow}
+  service -> mock: "fake" {class: flow}
+}
+
+core: "Core (shared)" {
+  class: module
+  net: "Networking\nAPIClient · AuthToken" {class: box}
+  store: "Persistence\noffline copies" {class: box}
+  ai: "AI\nOnDeviceModel" {class: box}
+  speech: "Speech\nvoice + dictation" {class: box}
+  location: "Location\nGPS + directions" {class: box}
+  design: "Design\ntheme + components" {class: box}
+}
+
+api: "Web API" {class: store}
+
+app.container -> feature.vm: "injects services" {class: main}
+feature.real -> core.net {class: flow}
+feature.vm -> core.speech: "dictation, voice" {class: flow}
+core.net -> api: "HTTPS + JWT" {class: main}

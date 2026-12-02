@@ -7,7 +7,7 @@ section, so it stands alone when retrieved.
 This is only the first import: after seeding, the rows in the database are the
 source of truth and are edited there. load_knowledge.py never overwrites them.
 
-Writing rules (see backend/README.md, "Knowledge base"):
+Writing rules:
 - Mexican Spanish, "tú", short imperative sentences; one idea per step.
 - Every instruction comes from a source in SOURCES; clinical steps follow the
   2024-2025 guidelines. Older Mexican material is vocabulary only.
