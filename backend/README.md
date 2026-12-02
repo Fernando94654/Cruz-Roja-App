@@ -53,7 +53,7 @@ Migration `0005` added the publisher and ordered steps columns. The four YouTube
 
 Migration `0008` adds dependent medical profiles after the family-circle migration. This keeps the merged Alembic history in one sequence.
 
-Migrations `0013`-`0016` remove repeated data. Dependents move into `medical_profiles` (with a `relationship`, null for the user's own profile) and their contacts into `emergency_contacts`, keeping their ids. Confirmations and false flags become `community_report_votes`. `shares_location` moves from every circle membership to `users`. `devices`, `users.role`, `qr_token`, `circles.name`/`created_by`, `circle_invitations.token` and `wellbeing_checks.report_id` are dropped. The API responses don't change. Every migration has a `downgrade` that restores the old tables and their data.
+Migrations `0013`-`0016` remove repeated data. Dependents move into `medical_profiles` (with a `relationship`, null for the user's own profile) and their contacts into `emergency_contacts`, keeping their ids. Confirmations and false flags become `community_report_votes`. `shares_location` moves from every circle membership to `users`. `devices`, `users.role`, `qr_token`, `circles.name`/`created_by`, `circle_invitations.token` and `wellbeing_checks.report_id` are dropped. The API responses don't change. Migration `0017` adds `kb_topics` (title and linked guide once per topic) and `/knowledge` returns `topic_title` and `guide_id` on each chunk. Every migration has a `downgrade` that restores the old tables and their data.
 
 Back up Supabase before applying them, and keep `MEDICAL_DATA_KEY` with the dump, since the medical lists are encrypted with it:
 

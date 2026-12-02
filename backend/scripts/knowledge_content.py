@@ -666,4 +666,17 @@ def flatten(topics: list[dict]) -> list[dict]:
     return chunks
 
 
+# The step-by-step guide shown next to each answer; topics not listed don't have one yet
+GUIDE_FOR_TOPIC = {
+    "paro-cardiaco-rcp-adulto": "cardiac_arrest",
+    "rcp-ninos-bebes": "cardiac_arrest",
+    "atragantamiento-adulto-nino": "choking",
+    "atragantamiento-bebe": "choking",
+    "hemorragia-grave": "bleeding",
+    "quemaduras": "burn",
+    "convulsiones": "seizure",
+    "inconsciente-respira": "fainting",
+}
+
+TOPIC_ROWS = [{"id": t["id"], "title": t["title"], "guide_id": GUIDE_FOR_TOPIC.get(t["id"])} for t in TOPICS]
 CHUNKS = flatten(TOPICS)

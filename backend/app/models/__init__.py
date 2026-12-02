@@ -1,6 +1,6 @@
 from app.models.alerts import CommunityReport, CommunityReportVote, OfficialAlert
 from app.models.circles import Circle, CircleInvitation, CircleMember, UserLocation, WellbeingCheck
-from app.models.knowledge import KbChunk
+from app.models.knowledge import KbChunk, KbTopic
 from app.models.learning import Guide, Lesson, LessonCompletion
 from app.models.medical import EmergencyContact, MedicalProfile
 from app.models.reports import EmergencyReport
@@ -16,6 +16,7 @@ __all__ = [
     "EmergencyReport",
     "Guide",
     "KbChunk",
+    "KbTopic",
     "Lesson",
     "LessonCompletion",
     "MedicalProfile",

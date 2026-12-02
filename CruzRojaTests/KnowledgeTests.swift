@@ -69,14 +69,14 @@ struct KnowledgeTests {
         #expect(await assistant.answer("le picó una abeja y se le hinchó la cara").guide == nil)
     }
 
-    @Test func guideMapPointsAtRealTopicsAndGuides() {
-        let topics = Set(KnowledgeCache(directory: temporaryFolder()).load()
-            .map(\.topic))
+    @Test func bundledTopicsPointAtRealGuides() {
+        let chunks = KnowledgeCache(directory: temporaryFolder()).load()
         let guides = Set(FirstAidGuide.bundled.map(\.id))
-        for (topic, guide) in RAGFirstAidAssistant.guideForTopic {
-            #expect(topics.contains(topic), "\(topic)")
+        #expect(chunks.allSatisfy { $0.topicTitle != nil })
+        for guide in Set(chunks.compactMap(\.guideID)) {
             #expect(guides.contains(guide), "\(guide)")
         }
+        #expect(chunks.first { $0.topic == "quemaduras" }?.guideID == "burn")
     }
 
     @Test func withoutKnowledgeItFallsBackToTheKeywordGuides() async {

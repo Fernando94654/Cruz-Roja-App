@@ -19,18 +19,6 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
         Responde en español de México, hablando de tú, en máximo 6 pasos cortos y numerados.
         """
 
-    // Guide and video for each topic; topics not listed don't have one yet
-    static let guideForTopic = [
-        "paro-cardiaco-rcp-adulto": "cardiac_arrest",
-        "rcp-ninos-bebes": "cardiac_arrest",
-        "atragantamiento-adulto-nino": "choking",
-        "atragantamiento-bebe": "choking",
-        "hemorragia-grave": "bleeding",
-        "quemaduras": "burn",
-        "convulsiones": "seizure",
-        "inconsciente-respira": "fainting",
-    ]
-
     func answer(_ question: String) async -> AssistantAnswer {
         guard let topics = try? await retriever.search(question), var best = topics.first else {
             return KeywordFirstAidAssistant(guides: guides).answer(question)
@@ -38,7 +26,7 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
         if useAppleModel, let index = await TopicPicker.pick(question, titles: topics.map(\.title)) {
             best = topics[index]
         }
-        let guide = guide(for: best.id)
+        let guide = guide(id: best.guideID)
         // The chosen topic first, then the next best one in case the pick was wrong
         let backup = topics.first { $0.id != best.id }?.chunks ?? []
         if useAppleModel, let text = await askAppleModel(question, best.chunks + backup) {
@@ -48,8 +36,8 @@ struct RAGFirstAidAssistant: FirstAidAssisting {
         return AssistantAnswer(text: best.chunks.map(\.text).joined(separator: "\n\n"), guide: guide)
     }
 
-    private func guide(for topic: String) -> FirstAidGuide? {
-        guard let id = Self.guideForTopic[topic] else { return nil }
+    private func guide(id: String?) -> FirstAidGuide? {
+        guard let id else { return nil }
         return guides().first { $0.id == id && !$0.steps.isEmpty }
     }
 

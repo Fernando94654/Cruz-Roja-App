@@ -10,8 +10,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.models.knowledge import KbChunk
-from scripts.knowledge_content import CHUNKS
+from app.models.knowledge import KbChunk, KbTopic
+from app.models.learning import Guide
+from scripts.knowledge_content import CHUNKS, TOPIC_ROWS
 
 REPO = Path(__file__).resolve().parents[2]
 BUNDLED = REPO / "CruzRoja/Resources/knowledge.json"
@@ -33,7 +34,18 @@ def embed(texts: dict[str, str], query: bool = False) -> tuple[str, dict[str, li
     return result["model"], result["vectors"]
 
 
+def upsert_topics(db: Session) -> None:
+    # A guide that isn't loaded yet is left empty instead of failing
+    guides = set(db.scalars(select(Guide.id)))
+    rows = [{**row, "guide_id": row["guide_id"] if row["guide_id"] in guides else None} for row in TOPIC_ROWS]
+    statement = insert(KbTopic).values(rows)
+    db.execute(statement.on_conflict_do_update(
+        index_elements=[KbTopic.id],
+        set_={"title": statement.excluded.title, "guide_id": statement.excluded.guide_id}))
+
+
 def insert_missing(db: Session) -> int:
+    upsert_topics(db)
     added = db.scalars(insert(KbChunk).values(CHUNKS).on_conflict_do_nothing().returning(KbChunk.id)).all()
     return len(added)
 
@@ -50,7 +62,8 @@ def embed_missing(db: Session, embed=embed) -> int:
 
 
 def write_bundle(db: Session) -> int:
-    chunks = [{"id": c.id, "topic": c.topic, "text": c.text, "embedding_model": c.embedding_model,
+    chunks = [{"id": c.id, "topic": c.topic, "topic_title": c.topic_title, "guide_id": c.guide_id,
+               "text": c.text, "embedding_model": c.embedding_model,
                "embedding": [round(value, 6) for value in c.embedding]}
               for c in db.scalars(select(KbChunk).where(KbChunk.embedding.is_not(None)).order_by(KbChunk.id))]
     BUNDLED.write_text(json.dumps(chunks, ensure_ascii=False) + "\n", encoding="utf-8")

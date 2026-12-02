@@ -6,6 +6,8 @@ class KbChunkOut(BaseModel):
 
     id: str
     topic: str
+    topic_title: str
+    guide_id: str | None
     text: str
     embedding: list[float] | None
     embedding_model: str | None
