@@ -33,8 +33,8 @@ struct MedicalProfileTests {
     // TC-PM-02
     @Test("Un teléfono de contacto solo es válido con 10 dígitos")
     func phoneValidation() {
-        #expect(MedicalProfile.isValidPhone("81 1234 5678"))
-        #expect(!MedicalProfile.isValidPhone("8112"))
+        #expect(PhoneNumber.isValid("81 1234 5678"))
+        #expect(!PhoneNumber.isValid("8112"))
     }
 
     // TC-PM-05

@@ -47,7 +47,7 @@ struct MedicalProfileFormSections: View {
                     TextField("Teléfono a 10 dígitos", text: $contact.phone)
                         .keyboardType(.phonePad)
                         .textContentType(.telephoneNumber)
-                    if !contact.phone.isEmpty && !MedicalProfile.isValidPhone(contact.phone) {
+                    if !contact.phone.isEmpty && !PhoneNumber.isValid(contact.phone) {
                         Text("El teléfono debe tener 10 dígitos.")
                             .font(.caption)
                             .foregroundStyle(.red)

@@ -26,14 +26,14 @@ struct BoundaryTests {
           arguments: [("", false), ("811234567", false), ("8112345678", true), ("81123456789", false),
                       ("81-1234-5678", true), ("ochenta y uno", false)])
     func phoneLength(phone: String, isValid: Bool) {
-        #expect(MedicalProfile.isValidPhone(phone) == isValid)
+        #expect(PhoneNumber.isValid(phone) == isValid)
     }
 
     @Test("El teléfono solo se separa en grupos cuando tiene 10 dígitos")
     func phoneFormat() {
-        #expect(MedicalProfile.formatPhone("8112345678") == "81 1234 5678")
-        #expect(MedicalProfile.formatPhone("811234567") == "811234567")
-        #expect(MedicalProfile.formatPhone("81123456789") == "81123456789")
+        #expect(PhoneNumber.formatted("8112345678") == "81 1234 5678")
+        #expect(PhoneNumber.formatted("811234567") == "811234567")
+        #expect(PhoneNumber.formatted("81123456789") == "81123456789")
     }
 
     @Test("El perfil acepta hasta 5 contactos y rechaza el sexto")

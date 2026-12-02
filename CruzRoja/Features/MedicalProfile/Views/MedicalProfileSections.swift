@@ -37,7 +37,7 @@ struct MedicalProfileDetailSections: View {
             }
             ForEach(profile.contacts) { contact in
                 LabeledContent {
-                    if let url = URL(string: "tel:\(MedicalProfile.digitsOnly(contact.phone))") {
+                    if let url = PhoneNumber.callURL(contact.phone) {
                         Link(contact.formattedPhone, destination: url)
                             .accessibilityLabel("Llamar a \(contact.name), \(contact.formattedPhone)")
                     }

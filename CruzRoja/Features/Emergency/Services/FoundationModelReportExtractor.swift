@@ -88,11 +88,12 @@ final class FoundationModelReportExtractor: ReportExtracting {
         let answer = try await session.respond(to: "Descripción de la emergencia: \(text)").content
         Log.ai.info("Permissive answer in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s: \(answer, privacy: .private)")
 
-        guard let open = answer.firstIndex(of: "{"), let close = answer.lastIndex(of: "}"),
-              let json = try? JSONDecoder().decode(ReportJSON.self, from: Data(answer[open...close].utf8))
-        else {
+        let json: ReportJSON
+        do {
+            json = try OnDeviceModel.decodeJSONObject(ReportJSON.self, from: answer)
+        } catch {
             Log.ai.error("Permissive answer is not valid JSON")
-            throw InvalidModelAnswer()
+            throw error
         }
         return Self.fields(
             forWhom: json.forWhom ?? "", patientName: json.patientName ?? "", reason: json.reason ?? "",
@@ -110,10 +111,6 @@ final class FoundationModelReportExtractor: ReportExtracting {
         "breathing" ("Normal", "Con dificultad", "No respira" o ""), "skin" ("Normal", "Pálida", "Azulada" o ""), \
         "summary" (una o dos oraciones). Usa "" para lo que no se mencione.
         """
-
-    private struct InvalidModelAnswer: LocalizedError {
-        var errorDescription: String? { "respuesta en formato inválido" }
-    }
 
     private struct ReportJSON: Decodable {
         let forWhom: String?

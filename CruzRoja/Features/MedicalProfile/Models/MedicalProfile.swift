@@ -29,7 +29,7 @@ struct EmergencyContact: Codable, Identifiable, Equatable, Hashable, Sendable {
     }
 
     var formattedPhone: String {
-        MedicalProfile.formatPhone(phone)
+        PhoneNumber.formatted(phone)
     }
 }
 
@@ -55,21 +55,6 @@ struct MedicalProfile: Equatable, Sendable {
 }
 
 extension MedicalProfile {
-    static func digitsOnly(_ text: String) -> String {
-        String(text.filter { $0.isASCII && $0.isNumber })
-    }
-
-    // El teléfono debe tener 10 dígitos
-    static func isValidPhone(_ text: String) -> Bool {
-        digitsOnly(text).count == 10
-    }
-
-    static func formatPhone(_ text: String) -> String {
-        let d = Array(digitsOnly(text))
-        guard d.count == 10 else { return text }
-        return "\(String(d[0..<2])) \(String(d[2..<6])) \(String(d[6..<10]))"
-    }
-
     var validationErrors: [String] {
         var errors: [String] = []
         if fullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -89,7 +74,7 @@ extension MedicalProfile {
             if contact.relationship.trimmingCharacters(in: .whitespaces).isEmpty {
                 errors.append("\(label): escribe el parentesco.")
             }
-            if !Self.isValidPhone(contact.phone) {
+            if !PhoneNumber.isValid(contact.phone) {
                 errors.append("\(label): el teléfono debe tener 10 dígitos.")
             }
         }
@@ -108,7 +93,7 @@ extension MedicalProfile {
             var c = contact
             c.name = c.name.trimmingCharacters(in: .whitespaces)
             c.relationship = c.relationship.trimmingCharacters(in: .whitespaces)
-            c.phone = Self.digitsOnly(c.phone)
+            c.phone = PhoneNumber.digits(c.phone)
             return c
         }
         return copy

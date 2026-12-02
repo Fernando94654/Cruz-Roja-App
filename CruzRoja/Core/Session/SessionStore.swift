@@ -9,6 +9,8 @@ final class SessionStore {
     private(set) var email: String
 
     @ObservationIgnored private let defaults: UserDefaults
+    // Clears this account's data kept elsewhere (the medical caches); set by AppContainer
+    @ObservationIgnored var onSignOut: () -> Void = {}
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -28,9 +30,7 @@ final class SessionStore {
         AuthToken.clear()
         // The server keeps the progress; the next person on this phone shouldn't see it
         LessonProgressStore(defaults: defaults).clear()
-        // El perfil médico y los familiares son de esta cuenta; no deben quedar en el teléfono
-        MedicalProfileCache().clear()
-        DependentProfilesCache().clear()
+        onSignOut()
         isSignedIn = false
         defaults.set(false, forKey: Keys.signedIn)
     }

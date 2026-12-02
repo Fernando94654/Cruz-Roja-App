@@ -47,13 +47,7 @@ struct LearnView: View {
                 if viewModel.isLoading && viewModel.lessons.isEmpty {
                     ProgressView("Cargando lecciones…")
                 } else if let error = viewModel.errorMessage {
-                    ContentUnavailableView {
-                        Label("No se pudieron cargar las lecciones", systemImage: "wifi.exclamationmark")
-                    } description: {
-                        Text(error)
-                    } actions: {
-                        Button("Reintentar") { Task { await viewModel.load() } }
-                    }
+                    LoadErrorView(title: "No se pudieron cargar las lecciones", message: error) { await viewModel.load() }
                 } else if viewModel.hasLoaded && viewModel.lessons.isEmpty {
                     ContentUnavailableView("Aún no hay lecciones", systemImage: "play.rectangle",
                                            description: Text("Desliza hacia abajo para actualizar."))

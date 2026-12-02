@@ -12,6 +12,21 @@ protocol Dictating: AnyObject {
     func stop()
 }
 
+extension Dictating {
+    /// Starts listening; returns the message to show if it couldn't start, nil when it started or was cancelled.
+    func listen(onText: @escaping @MainActor (String) -> Void,
+                onError: @escaping @MainActor (String) -> Void) async -> String? {
+        do {
+            try await start(onText: onText, onError: onError)
+            return nil
+        } catch is CancellationError {
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+}
+
 /// Dictation failures with user-facing messages.
 enum DictationError: LocalizedError {
     case notAuthorized

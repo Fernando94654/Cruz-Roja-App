@@ -28,11 +28,7 @@ struct CPRCoachView: View {
         .sheet(item: Binding(get: { viewModel.summary.map(SummaryItem.init) }, set: { if $0 == nil { viewModel.summary = nil } })) { item in
             CPRSummarySheet(summary: item.summary)
         }
-        .alert("Coach de RCP", isPresented: Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } })) {
-            Button("Aceptar", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("Coach de RCP", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
     private var instructions: some View {

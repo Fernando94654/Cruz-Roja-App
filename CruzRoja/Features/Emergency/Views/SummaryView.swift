@@ -98,19 +98,9 @@ struct SummaryView: View {
                 .ignoresSafeArea()
         }
         .fullScreenCover(isPresented: $showsCalm) { CalmView() }
-        .alert("No se pudo enviar", isPresented: hasError) {
-            Button("Aceptar", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("No se pudo enviar", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
-    private var hasError: Binding<Bool> {
-        Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )
-    }
 
     private func row(_ title: String, _ value: String) -> some View {
         LabeledContent(title, value: value.isEmpty ? "—" : value)

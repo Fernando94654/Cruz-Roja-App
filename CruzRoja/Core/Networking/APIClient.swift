@@ -20,6 +20,11 @@ enum APIError: LocalizedError, Equatable {
     }
 }
 
+extension UUID {
+    // Lowercase, the form the API uses in its URLs
+    var pathComponent: String { uuidString.lowercased() }
+}
+
 struct APIClient: Sendable {
     var baseURL: URL = APIConfig.baseURL
     var session: URLSession = .shared
@@ -31,6 +36,12 @@ struct APIClient: Sendable {
         if response.statusCode == 404 { return nil }
         try verify(response, data)
         return try decode(data)
+    }
+
+    // Like get, but a missing resource is an error; for catalogs that must exist
+    func getRequired<Response: Decodable>(_ path: String, as type: Response.Type = Response.self) async throws -> Response {
+        guard let response = try await get(path, as: type) else { throw APIError.invalidResponse }
+        return response
     }
 
     // Sends a JSON body with PUT and decodes the response

@@ -336,10 +336,10 @@ struct CalmView: View {
     private var safetyBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             if viewModel.concerns.contains(.medical) {
-                callButton("Llamar al 911", number: CalmSafety.emergencyNumber, icon: "phone.fill")
+                callButton("Llamar al 911", number: EmergencyNumbers.emergency, icon: "phone.fill")
             }
             if viewModel.concerns.contains(.selfHarm) {
-                callButton("Línea de la Vida · \(CalmSafety.crisisLineLabel)", number: CalmSafety.crisisLineNumber, icon: "heart.text.square.fill")
+                callButton("Línea de la Vida · \(EmergencyNumbers.crisisLineLabel)", number: EmergencyNumbers.crisisLine, icon: "heart.text.square.fill")
             }
         }
         .padding()
@@ -349,7 +349,7 @@ struct CalmView: View {
 
     private func callButton(_ title: String, number: String, icon: String) -> some View {
         Button {
-            if let url = URL(string: "tel://\(number)") { openURL(url) }
+            if let url = PhoneNumber.callURL(number) { openURL(url) }
         } label: {
             Label(title, systemImage: icon)
                 .frame(maxWidth: .infinity)
@@ -361,9 +361,9 @@ struct CalmView: View {
     // Siempre visible: la app no sustituye la ayuda profesional
     private var crisisLineFooter: some View {
         Button {
-            if let url = URL(string: "tel://\(CalmSafety.crisisLineNumber)") { openURL(url) }
+            if let url = PhoneNumber.callURL(EmergencyNumbers.crisisLine) { openURL(url) }
         } label: {
-            Text("Esto no sustituye la ayuda profesional. Línea de la Vida: \(CalmSafety.crisisLineLabel), 24 horas")
+            Text("Esto no sustituye la ayuda profesional. Línea de la Vida: \(EmergencyNumbers.crisisLineLabel), 24 horas")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

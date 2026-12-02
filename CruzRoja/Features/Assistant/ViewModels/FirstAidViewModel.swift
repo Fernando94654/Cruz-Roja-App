@@ -73,16 +73,12 @@ final class FirstAidViewModel {
         draft = ""
         isPreparingDictation = true
         defer { isPreparingDictation = false }
-        do {
-            try await dictation.start(onText: { [weak self] text in
-                self?.draft = text
-            }, onError: { [weak self] message in
-                self?.dictationError = message
-            })
-        } catch is CancellationError {
-            return
-        } catch {
-            dictationError = error.localizedDescription
+        if let message = await dictation.listen(onText: { [weak self] text in
+            self?.draft = text
+        }, onError: { [weak self] message in
+            self?.dictationError = message
+        }) {
+            dictationError = message
         }
     }
 

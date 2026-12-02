@@ -31,7 +31,7 @@ struct DependentProfilesAPIService: DependentProfilesServicing {
     // El servidor sabe de quién son los familiares por el inicio de sesión
     private func path(_ dependentID: UUID? = nil) -> String {
         guard let dependentID else { return "me/dependents" }
-        return "me/dependents/\(dependentID.uuidString.lowercased())"
+        return "me/dependents/\(dependentID.pathComponent)"
     }
 }
 
@@ -67,35 +67,5 @@ actor MockDependentProfilesService: DependentProfilesServicing {
 
     func deleteDependent(id: UUID) async throws {
         dependents.removeAll { $0.id == id }
-    }
-}
-
-// Guarda la lista en el teléfono para usarla sin internet
-struct DependentProfilesCache: Sendable {
-    let file: URL
-
-    init(directory: URL? = nil) {
-        let folder = directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        file = folder.appending(path: "dependent-profiles.json")
-    }
-
-    func load() -> [DependentProfile]? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode([DependentProfile].self, from: data)
-    }
-
-    func save(_ dependents: [DependentProfile]) {
-        do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(dependents)
-            try data.write(to: file, options: [.atomic, .completeFileProtection])
-        } catch {
-            Log.cache.error("Could not cache the dependent profiles: \(String(reflecting: error), privacy: .public)")
-        }
-    }
-
-    func clear() {
-        try? FileManager.default.removeItem(at: file)
     }
 }

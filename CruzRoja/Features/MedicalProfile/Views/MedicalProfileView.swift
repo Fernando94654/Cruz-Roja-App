@@ -158,21 +158,7 @@ struct MedicalProfileView: View {
 
         case .failed(let message):
             Section {
-                VStack(spacing: 12) {
-                    Image(systemName: "wifi.exclamationmark")
-                        .font(.system(size: 36))
-                        .accessibilityHidden(true)
-                        .foregroundStyle(.secondary)
-                    Text(message)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                    Button("Reintentar") {
-                        Task { await viewModel.load() }
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical)
+                LoadErrorView(message: message) { await viewModel.load() }
             }
 
         case .ready:
@@ -186,9 +172,7 @@ struct MedicalProfileView: View {
     private func sections(for profile: MedicalProfile) -> some View {
         if viewModel.isShowingCachedCopy {
             Section {
-                Label("Sin conexión. Se muestra la última copia guardada.", systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                OfflineCopyNotice()
             }
         }
 

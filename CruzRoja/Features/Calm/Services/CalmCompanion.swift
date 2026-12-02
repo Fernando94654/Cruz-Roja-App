@@ -62,7 +62,7 @@ final class ScriptedCalmCompanion: CalmCompanioning {
     ]
 
     func assess(_ text: String) async -> CalmAssessment {
-        let normalized = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
+        let normalized = text.foldedForMatching
         let technique = Self.keywords.first { $0.1.contains(where: normalized.contains) }?.0 ?? .breathing
         return CalmAssessment(intensity: nil, trigger: "", technique: technique,
                               message: Self.message(for: technique), source: .rules)
@@ -133,7 +133,7 @@ final class FallbackCalmCompanion: CalmCompanioning {
 
     private func availableModel() -> CalmModelCompanioning? {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+        if #available(iOS 26.0, *), OnDeviceModel.isAvailable {
             if model == nil { model = FoundationModelCalmCompanion() }
             return model
         }
@@ -151,7 +151,7 @@ enum CalmGrounding {
     // Raices de las palabras importantes: sin acentos, de 4 letras o mas, recortadas a 5 letras
     // para que "agitado" y "agitada" o "examen" y "examenes" coincidan
     static func roots(_ text: String) -> Set<String> {
-        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
+        let folded = text.foldedForMatching
         let words = folded.components(separatedBy: CharacterSet.letters.inverted).filter { $0.count >= 4 && !ignored.contains($0) }
         return Set(words.map { String($0.prefix(5)) })
     }

@@ -158,7 +158,7 @@ struct CalmTests {
         await tell("examen", to: viewModel)
         await say("Ya no quiero vivir", to: viewModel)
         #expect(viewModel.concerns == [.selfHarm])
-        #expect(viewModel.messages.last?.text.contains(CalmSafety.crisisLineLabel) == true)
+        #expect(viewModel.messages.last?.text.contains(EmergencyNumbers.crisisLineLabel) == true)
     }
 
     @Test("Las reglas de seguridad ignoran acentos y mayusculas y no marcan frases normales")

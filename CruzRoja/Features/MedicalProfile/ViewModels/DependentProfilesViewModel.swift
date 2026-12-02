@@ -60,9 +60,8 @@ final class DependentProfilesViewModel {
     @discardableResult
     func save(_ draft: DependentProfile) async -> Bool {
         let cleaned = draft.cleaned()
-        let errors = cleaned.validationErrors
-        guard errors.isEmpty else {
-            errorMessage = errors.joined(separator: "\n")
+        if let message = cleaned.validationMessage {
+            errorMessage = message
             return false
         }
 

@@ -1,9 +1,5 @@
 import SwiftUI
 
-enum FamilyRoute: Hashable {
-    case member(UUID)
-}
-
 struct FamilyView: View {
     let container: AppContainer
     @State private var viewModel: FamilyViewModel
@@ -74,14 +70,7 @@ struct FamilyView: View {
             try? await Task.sleep(for: .seconds(4))
             withAnimation { viewModel.notice = nil }
         }
-        .alert("No se pudo completar", isPresented: Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("No se pudo completar", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
     @ViewBuilder
@@ -99,14 +88,7 @@ struct FamilyView: View {
         } else if !viewModel.hasLoaded {
             ProgressView("Cargando a tu familia…")
         } else if let error = viewModel.loadError {
-            ContentUnavailableView {
-                Label("Sin conexión", systemImage: "wifi.slash")
-            } description: {
-                Text(error)
-            } actions: {
-                Button("Reintentar") { Task { await viewModel.load() } }
-                    .buttonStyle(.bordered)
-            }
+            LoadErrorView(message: error, systemImage: "wifi.slash") { await viewModel.load() }
         } else {
             familyList
         }
@@ -390,13 +372,7 @@ struct MemberAvatar: View {
     let size: CGFloat
 
     var body: some View {
-        Text(member.initials)
-            .font(.system(size: size * 0.38, weight: .semibold))
-            .foregroundStyle(member.status == .needHelp ? Color.brandRed : .secondary)
-            .frame(width: size, height: size)
-            .background(member.status == .needHelp ? Color.brandRed.opacity(0.12) : Color(.systemGray5),
-                        in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: member.initials, size: size, style: member.status == .needHelp ? .alert : .muted)
     }
 }
 
@@ -413,33 +389,6 @@ struct StatusLabel: View {
                 .foregroundStyle(status == .needHelp ? Color.brandRed : .secondary)
                 .fontWeight(status == .needHelp ? .semibold : .regular)
         }
-    }
-}
-
-extension MemberStatus {
-    var text: String {
-        switch self {
-        case .ok: "Está bien"
-        case .needHelp: "Necesita ayuda"
-        case .waiting: "Sin responder"
-        case .unknown: "Sin noticias"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .ok: .green
-        case .needHelp: .brandRed
-        case .waiting: .orange
-        case .unknown: Color(.systemGray3)
-        }
-    }
-}
-
-extension String {
-    // "hace 2 minutos" -> "Hace 2 minutos"
-    var capitalizedFirst: String {
-        prefix(1).uppercased() + dropFirst()
     }
 }
 
