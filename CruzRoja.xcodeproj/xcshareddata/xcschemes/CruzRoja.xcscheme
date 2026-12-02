@@ -34,19 +34,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A05B24D1308E7EC8005AE137"
-               BuildableName = "CruzRojaTestsAprende.xctest"
-               BlueprintName = "CruzRojaTestsAprende"
-               ReferencedContainer = "container:CruzRoja.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "25428B94308ED9A6004D6B52"
-               BuildableName = "CruzRojaTestsPerfilMedico.xctest"
-               BlueprintName = "CruzRojaTestsPerfilMedico"
+               BuildableName = "CruzRojaTests.xctest"
+               BlueprintName = "CruzRojaTests"
                ReferencedContainer = "container:CruzRoja.xcodeproj">
             </BuildableReference>
          </TestableReference>

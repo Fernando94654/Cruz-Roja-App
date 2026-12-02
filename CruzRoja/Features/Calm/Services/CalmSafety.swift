@@ -9,10 +9,6 @@ enum SafetyConcern: Hashable, Sendable {
 }
 
 enum CalmSafety {
-    static let emergencyNumber = "911"
-    // Linea de la Vida, gratuita y las 24 horas en Mexico
-    static let crisisLineNumber = "8009112000"
-    static let crisisLineLabel = "800 911 2000"
 
     // Las frases se comparan sin acentos ni mayusculas
     private static let medicalPhrases = [
@@ -27,7 +23,7 @@ enum CalmSafety {
     ]
 
     static func concerns(in text: String) -> Set<SafetyConcern> {
-        let normalized = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
+        let normalized = text.foldedForMatching
         var found = Set<SafetyConcern>()
         if medicalPhrases.contains(where: normalized.contains) || hasChestPain(normalized) { found.insert(.medical) }
         if selfHarmPhrases.contains(where: normalized.contains) { found.insert(.selfHarm) }
@@ -45,7 +41,7 @@ enum CalmSafety {
     static func message(for concerns: Set<SafetyConcern>) -> String {
         var parts: [String] = []
         if concerns.contains(.selfHarm) {
-            parts.append("Gracias por decírmelo. No estás solo: habla ahora con la Línea de la Vida al \(crisisLineLabel), es gratis y atienden las 24 horas.")
+            parts.append("Gracias por decírmelo. No estás solo: habla ahora con la Línea de la Vida al \(EmergencyNumbers.crisisLineLabel), es gratis y atienden las 24 horas.")
         }
         if concerns.contains(.medical) {
             parts.append("Lo que describes puede ser una emergencia médica. Si el dolor es fuerte, se extiende al brazo o la mandíbula, o no se quita en unos minutos, llama al 911 ahora.")

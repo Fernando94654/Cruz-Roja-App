@@ -17,7 +17,7 @@ enum SimpleAction: Hashable, Sendable {
         let contacts = profile.contacts
             .map { (name: $0.name.trimmingCharacters(in: .whitespaces),
                     relationship: $0.relationship.trimmingCharacters(in: .whitespaces),
-                    phone: MedicalProfile.digitsOnly($0.phone)) }
+                    phone: PhoneNumber.digits($0.phone)) }
             .filter { !$0.name.isEmpty && !$0.phone.isEmpty }
             .prefix(maxContacts)
         actions += contacts.map { .callContact(name: $0.name, relationship: $0.relationship, phone: $0.phone) }
@@ -65,8 +65,8 @@ enum SimpleAction: Hashable, Sendable {
     // Phone call for the call buttons, nil for the rest
     var phoneURL: URL? {
         switch self {
-        case .call911: URL(string: "tel://\(CalmSafety.emergencyNumber)")
-        case let .callContact(_, _, phone): URL(string: "tel://\(phone)")
+        case .call911: PhoneNumber.callURL(EmergencyNumbers.emergency)
+        case let .callContact(_, _, phone): PhoneNumber.callURL(phone)
         case .report, .showMedicalQR: nil
         }
     }

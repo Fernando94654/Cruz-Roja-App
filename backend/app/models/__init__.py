@@ -1,24 +1,22 @@
-from app.models.alerts import CommunityReport, CommunityReportConfirmation, OfficialAlert
+from app.models.alerts import CommunityReport, CommunityReportVote, OfficialAlert
 from app.models.circles import Circle, CircleInvitation, CircleMember, UserLocation, WellbeingCheck
-from app.models.knowledge import KbChunk
+from app.models.knowledge import KbChunk, KbTopic
 from app.models.learning import Guide, Lesson, LessonCompletion
-from app.models.medical import DependentContact, DependentProfile, EmergencyContact, MedicalProfile
+from app.models.medical import EmergencyContact, MedicalProfile
 from app.models.reports import EmergencyReport
-from app.models.users import Device, User
+from app.models.users import User
 
 __all__ = [
     "Circle",
     "CircleInvitation",
     "CircleMember",
     "CommunityReport",
-    "CommunityReportConfirmation",
-    "DependentContact",
-    "DependentProfile",
-    "Device",
+    "CommunityReportVote",
     "EmergencyContact",
     "EmergencyReport",
     "Guide",
     "KbChunk",
+    "KbTopic",
     "Lesson",
     "LessonCompletion",
     "MedicalProfile",

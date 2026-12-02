@@ -11,6 +11,7 @@ struct MedicalProfileView: View {
     @State private var isEditing = false
     @State private var showsQR = false
     @State private var isAddingDependent = false
+    @State private var confirmsSignOut = false
 
     private var session: SessionStore { container.session }
 
@@ -42,9 +43,7 @@ struct MedicalProfileView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if session.isSignedIn {
-                        Button("Cerrar sesión") {
-                            withAnimation { session.signOut() }
-                        }
+                        Button("Cerrar sesión") { confirmsSignOut = true }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -58,6 +57,13 @@ struct MedicalProfileView: View {
             .refreshable { await refreshForSession() }
             .navigationDestination(for: DependentRoute.self) { route in
                 DependentProfileView(dependentID: route.id, viewModel: dependents)
+            }
+            .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
+                Button("Cerrar sesión", role: .destructive) {
+                    withAnimation { session.signOut() }
+                }
+            } message: {
+                Text("Tu perfil médico se borra de este teléfono y sigue guardado en tu cuenta.")
             }
             .sheet(isPresented: $showsLogin) {
                 LoginView(viewModel: container.makeAuthViewModel())
@@ -98,6 +104,7 @@ struct MedicalProfileView: View {
             VStack(spacing: 12) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 36))
+                    .accessibilityHidden(true)
                     .foregroundStyle(Color.brandRed)
                 Text("Inicia sesión para ver tu perfil médico")
                     .font(.headline)
@@ -133,6 +140,7 @@ struct MedicalProfileView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "heart.text.square")
                         .font(.system(size: 40))
+                        .accessibilityHidden(true)
                         .foregroundStyle(Color.brandRed)
                     Text("Completa tu perfil médico")
                         .font(.headline)
@@ -150,20 +158,7 @@ struct MedicalProfileView: View {
 
         case .failed(let message):
             Section {
-                VStack(spacing: 12) {
-                    Image(systemName: "wifi.exclamationmark")
-                        .font(.system(size: 36))
-                        .foregroundStyle(.secondary)
-                    Text(message)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                    Button("Reintentar") {
-                        Task { await viewModel.load() }
-                    }
-                    .buttonStyle(.bordered)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical)
+                LoadErrorView(message: message) { await viewModel.load() }
             }
 
         case .ready:
@@ -177,9 +172,7 @@ struct MedicalProfileView: View {
     private func sections(for profile: MedicalProfile) -> some View {
         if viewModel.isShowingCachedCopy {
             Section {
-                Label("Sin conexión. Se muestra la última copia guardada.", systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                OfflineCopyNotice()
             }
         }
 
@@ -230,6 +223,7 @@ struct MedicalProfileView: View {
             .foregroundStyle(.white)
             .frame(width: 44, height: 44)
             .background(session.isSignedIn ? Color.brandRed : Color.gray, in: Circle())
+            .accessibilityHidden(true)
     }
 }
 

@@ -14,7 +14,7 @@ digraph backend {
   }
   subgraph cluster_v {
     label=<<b>View</b> - app/schemas/ + HTML>; fontsize=14; style="rounded,filled"; fillcolor="#EAF3FB"; color="#7AA7D6";
-    schemas [label=<Pydantic request/response models (DTOs)<br/><font point-size="10">JSON contract with the app · operator page /r/{token} (HTML)</font>>];
+    schemas [label=<Pydantic request/response models (DTOs)<br/><font point-size="10">JSON contract with the app · operator page /r/{token} (HTML)<br/>common.py: UtcDatetime · TenDigitPhone · non_blank</font>>];
   }
   subgraph cluster_m {
     label=<<b>Model</b> - app/models/>; fontsize=14; style="rounded,filled"; fillcolor="#EEF7EE"; color="#6DBF6D";
@@ -26,8 +26,10 @@ digraph backend {
     deps [label=<<b>deps.py / db.py</b><br/><font point-size="10">engine · session per request</font>>];
     crypto [label=<<b>crypto.py</b><br/><font point-size="10">Fernet encryption of medical lists</font>>];
     smn [label=<<b>smn_alerts.py</b><br/><font point-size="10">SMN CAP feed → official_alerts</font>>];
+    utils [label=<<b>utils.py</b><br/><font point-size="10">utcnow · point_wkt · read_all (503 on DB errors)</font>>];
   }
-  alembic [label=<<b>alembic/versions</b><br/><font point-size="10">0001 … 0012 schema migrations</font>>];
+  services [label=<<b>app/services/</b><br/><font point-size="10">medical.py: one save/read path for own and dependent profiles</font>>, fillcolor="#FFF4E5", color="#E0A84F"];
+  alembic [label=<<b>alembic/versions</b><br/><font point-size="10">0001 … 0016 schema migrations</font>>];
   db [label=<<b>PostgreSQL + PostGIS</b><br/><font point-size="10">Supabase · RLS on all tables</font>>, shape=cylinder, fillcolor="#EEF7EE", color="#6DBF6D"];
 
   client -> main [label="HTTPS"];
@@ -36,7 +38,10 @@ digraph backend {
   routers -> models [label="queries / commits"];
   routers -> auth [style=dashed, label="Depends()"];
   routers -> deps [style=dashed, label="Depends()"];
-  routers -> crypto [style=dashed];
+  routers -> services [label="medical profiles"];
+  services -> models;
+  services -> crypto [style=dashed];
+  routers -> utils [style=dashed];
   routers -> smn [style=dashed, label="background sync"];
   models -> db [label="psycopg3", penwidth=2];
   alembic -> db [style=dotted, label="upgrade head"];

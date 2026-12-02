@@ -5,10 +5,7 @@ import FoundationModels
 
 // Resumen de las alertas y reportes que ve el usuario, listo para leerse en voz alta
 struct AlertsSummary: Equatable, Sendable {
-    enum Source: Equatable, Sendable {
-        case ai
-        case rules
-    }
+    typealias Source = AISource
 
     let text: String
     let source: Source
@@ -35,7 +32,7 @@ final class FallbackAlertsSummarizer: AlertsSummarizing {
 
     func summarize(_ snapshot: AlertsSnapshot) async -> AlertsSummary {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+        if #available(iOS 26.0, *), OnDeviceModel.isAvailable {
             if model == nil { model = FoundationModelAlertsSummarizer() }
             if let model {
                 let summary = await model.summarize(snapshot)

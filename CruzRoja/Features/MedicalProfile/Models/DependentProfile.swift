@@ -68,3 +68,19 @@ extension DependentProfile {
         )
     )
 }
+
+/// A profile the user edits and saves: cleaned first, then checked.
+protocol ProfileDraft {
+    func cleaned() -> Self
+    var validationErrors: [String] { get }
+}
+
+extension ProfileDraft {
+    // Every problem on its own line, or nil when it can be saved
+    var validationMessage: String? {
+        validationErrors.isEmpty ? nil : validationErrors.joined(separator: "\n")
+    }
+}
+
+extension MedicalProfile: ProfileDraft {}
+extension DependentProfile: ProfileDraft {}

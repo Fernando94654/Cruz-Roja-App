@@ -40,8 +40,9 @@ actor KnowledgeRetriever {
         }
         return order.prefix(k).map { id in
             let texts = byTopic[id] ?? []
-            let title = texts.first?.text.components(separatedBy: "\n").first ?? id
-            return KnowledgeTopic(id: id, title: title, chunks: texts)
+            let first = texts.first
+            let title = first?.topicTitle ?? first?.text.components(separatedBy: "\n").first ?? id
+            return KnowledgeTopic(id: id, title: title, guideID: first?.guideID, chunks: texts)
         }
     }
 

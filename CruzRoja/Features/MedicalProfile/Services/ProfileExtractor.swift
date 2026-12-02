@@ -116,7 +116,7 @@ struct RuleBasedProfileExtractor: Sendable {
             let name = notNames.contains(match[2].lowercased()) ? "" : capitalized(match[2])
             return EmergencyContact(name: name.isEmpty ? relationship : name,
                                     relationship: relationship,
-                                    phone: MedicalProfile.digitsOnly(match[3]))
+                                    phone: PhoneNumber.digits(match[3]))
         }
     }
 

@@ -1,69 +1,70 @@
-# Generates 01-database.dot from the tables in backend/app/models: python3 gen_database.py > 01-database.dot
+# Generates 01-database.dot from the SQLAlchemy models: backend/.venv/bin/python gen_database.py > 01-database.dot
+import os
 import sys
+from pathlib import Path
 
-# (table, [(col, type, flags)]) grouped by module; flags: PK FK UQ ENC GEO
-M = {
- "Users": ("#FDECEE", [
-  ("users", [("id","uuid","PK"),("email","citext","UQ"),("password_hash","varchar(255)",""),("name","varchar(120)",""),("phone","varchar(20)",""),("role","user_role",""),("created_at","timestamptz",""),("updated_at","timestamptz","")]),
-  ("devices", [("id","uuid","PK"),("user_id","uuid","FK"),("apns_token","varchar(255)","UQ"),("platform","platform",""),("created_at","timestamptz","")]),
- ]),
- "Medical profile": ("#EAF3FB", [
-  ("medical_profiles", [("user_id","uuid","PK FK"),("full_name","varchar(120)",""),("date_of_birth","date",""),("blood_type","blood_type",""),("allergies","bytea","ENC"),("conditions","bytea","ENC"),("medications","bytea","ENC"),("qr_token","varchar(64)","UQ"),("updated_at","timestamptz","")]),
-  ("emergency_contacts", [("id","uuid","PK"),("user_id","uuid","FK"),("name","varchar(120)",""),("relationship","varchar(60)",""),("phone","varchar(20)",""),("position","int","")]),
-  ("dependent_profiles", [("id","uuid","PK"),("owner_id","uuid","FK"),("relationship","varchar(60)",""),("full_name","varchar(120)",""),("date_of_birth","date",""),("blood_type","blood_type",""),("allergies","bytea","ENC"),("conditions","bytea","ENC"),("medications","bytea","ENC"),("qr_token","varchar(64)","UQ"),("created_at","timestamptz",""),("updated_at","timestamptz","")]),
-  ("dependent_contacts", [("id","uuid","PK"),("dependent_id","uuid","FK"),("name","varchar(120)",""),("relationship","varchar(60)",""),("phone","varchar(20)",""),("position","int","")]),
- ]),
- "Emergency": ("#FFF4E5", [
-  ("emergency_reports", [("id","uuid","PK"),("user_id","uuid","FK"),("reporting_for","reporting_for",""),("patient_name","varchar(120)",""),("reason","varchar(255)",""),("injured_count","int",""),("injury","varchar(255)",""),("place","varchar(255)",""),("reference","varchar(255)",""),("mental_state","varchar(60)",""),("breathing","varchar(60)",""),("skin","varchar(60)",""),("transcript","text",""),("ai_summary","text",""),("medical_summary","text",""),("share_token","varchar(32)","UQ"),("location","geography(Point)","GEO"),("address","varchar(255)",""),("status","report_status",""),("sent_at","timestamptz",""),("created_at","timestamptz","")]),
- ]),
- "Family circle": ("#EEF7EE", [
-  ("circles", [("id","uuid","PK"),("name","varchar(80)",""),("created_by","uuid","FK"),("created_at","timestamptz","")]),
-  ("circle_members", [("circle_id","uuid","PK FK"),("user_id","uuid","PK FK"),("role","circle_role",""),("shares_location","bool",""),("relationship","varchar(40)",""),("joined_at","timestamptz","")]),
-  ("circle_invitations", [("id","uuid","PK"),("circle_id","uuid","FK"),("invited_by","uuid","FK"),("contact","varchar(255)",""),("name","varchar(120)",""),("relationship","varchar(40)",""),("token","varchar(64)","UQ"),("status","invitation_status",""),("expires_at","timestamptz",""),("created_at","timestamptz","")]),
-  ("user_locations", [("user_id","uuid","PK FK"),("location","geography(Point)","GEO"),("updated_at","timestamptz","")]),
-  ("wellbeing_checks", [("id","uuid","PK"),("user_id","uuid","FK"),("requested_by","uuid","FK"),("alert_id","uuid","FK"),("report_id","uuid","FK"),("status","wellbeing_status",""),("created_at","timestamptz",""),("answered_at","timestamptz","")]),
- ]),
- "Alerts": ("#F3EEFA", [
-  ("official_alerts", [("id","uuid","PK"),("source","varchar(80)",""),("type","varchar(60)",""),("title","varchar(160)",""),("description","text",""),("area_name","varchar(120)",""),("severity","severity",""),("area","geography(MultiPolygon)","GEO"),("starts_at","timestamptz",""),("expires_at","timestamptz","")]),
-  ("community_reports", [("id","uuid","PK"),("user_id","uuid","FK"),("type","community_report_type",""),("details","text",""),("location","geography(Point)","GEO"),("created_at","timestamptz",""),("expires_at","timestamptz","")]),
-  ("community_report_confirmations", [("report_id","uuid","PK FK"),("user_id","uuid","PK FK"),("created_at","timestamptz","")]),
-  ("community_report_flags", [("report_id","uuid","PK FK"),("user_id","uuid","PK FK"),("created_at","timestamptz","")]),
- ]),
- "Learning and RAG": ("#F2F2F2", [
-  ("guides", [("id","varchar(80)","PK"),("title","varchar(120)",""),("icon","varchar(80)",""),("keywords","text[]",""),("manual_page","int",""),("position","int",""),("steps","jsonb","")]),
-  ("lessons", [("id","uuid","PK"),("title","varchar(120)",""),("description","text",""),("duration_seconds","int",""),("video_url","varchar(500)",""),("guide_id","varchar(80)","FK"),("publisher","text",""),("steps","text[]",""),("position","int","")]),
-  ("lesson_completions", [("user_id","uuid","PK FK"),("lesson_id","uuid","PK FK"),("completed_at","timestamptz","")]),
-  ("kb_chunks", [("id","varchar(120)","PK"),("topic","varchar(120)",""),("text","text",""),("embedding","real[]",""),("embedding_model","text",""),("updated_at","timestamptz","")]),
- ]),
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://unused@localhost/unused")  # the engine never connects
+
+from geoalchemy2 import Geography  # noqa: E402
+from sqlalchemy import Boolean, DateTime, Enum, Integer, LargeBinary, Uuid  # noqa: E402
+from sqlalchemy.dialects import postgresql  # noqa: E402
+
+import app.models  # noqa: E402,F401
+from app.db import Base  # noqa: E402
+
+# Model module -> (cluster title, color), in drawing order
+MODULES = {
+    "users": ("Users", "#FDECEE"),
+    "medical": ("Medical profile", "#EAF3FB"),
+    "reports": ("Emergency", "#FFF4E5"),
+    "circles": ("Family circle", "#EEF7EE"),
+    "alerts": ("Alerts", "#F3EEFA"),
+    "learning": ("Learning and RAG", "#F2F2F2"),
+    "knowledge": ("Learning and RAG", "#F2F2F2"),
 }
 
-# (child, fk_col, parent, one_to_one)
-FKS = [
- ("devices","user_id","users",0),
- ("medical_profiles","user_id","users",1),
- ("emergency_contacts","user_id","users",0),
- ("dependent_profiles","owner_id","users",0),
- ("dependent_contacts","dependent_id","dependent_profiles",0),
- ("emergency_reports","user_id","users",0),
- ("circles","created_by","users",0),
- ("circle_members","circle_id","circles",0),
- ("circle_members","user_id","users",0),
- ("circle_invitations","circle_id","circles",0),
- ("circle_invitations","invited_by","users",0),
- ("user_locations","user_id","users",1),
- ("wellbeing_checks","user_id","users",0),
- ("wellbeing_checks","requested_by","users",0),
- ("wellbeing_checks","alert_id","official_alerts",0),
- ("wellbeing_checks","report_id","emergency_reports",0),
- ("community_reports","user_id","users",0),
- ("community_report_confirmations","report_id","community_reports",0),
- ("community_report_confirmations","user_id","users",0),
- ("community_report_flags","report_id","community_reports",0),
- ("community_report_flags","user_id","users",0),
- ("lessons","guide_id","guides",0),
- ("lesson_completions","user_id","users",0),
- ("lesson_completions","lesson_id","lessons",0),
-]
+
+def type_name(col) -> str:
+    t = col.type
+    if isinstance(t, Geography):
+        return f"geography({t.geometry_type.title().replace('Multipolygon', 'MultiPolygon')})"
+    if isinstance(t, Enum):
+        return t.name
+    for kind, name in ((Uuid, "uuid"), (Boolean, "bool"), (Integer, "int"), (LargeBinary, "bytea")):
+        if isinstance(t, kind):
+            return name
+    if isinstance(t, DateTime):
+        return "timestamptz" if t.timezone else "timestamp"
+    return str(t.compile(dialect=postgresql.dialect())).lower().replace("character varying", "varchar")
+
+
+def flags(col) -> str:
+    out = []
+    if col.primary_key:
+        out.append("PK")
+    if col.foreign_keys:
+        out.append("FK")
+    if col.unique or any(len(c.columns) == 1 and col.name in c.columns for c in col.table.constraints
+                         if type(c).__name__ == "UniqueConstraint"):
+        out.append("UQ")
+    if isinstance(col.type, LargeBinary):
+        out.append("ENC")
+    if isinstance(col.type, Geography):
+        out.append("GEO")
+    return " ".join(out)
+
+
+M: dict[str, tuple[str, list]] = {}
+FKS = []  # (child, fk_col, parent, one_to_one)
+module_of = {m.local_table.name: m.class_.__module__.rsplit(".", 1)[1] for m in Base.registry.mappers}
+# Stable sort keeps the order the models define their tables in
+for table in sorted(Base.metadata.tables.values(), key=lambda t: list(MODULES).index(module_of[t.name])):
+    title, color = MODULES[module_of[table.name]]
+    M.setdefault(title, (color, []))[1].append((table.name, [(c.name, type_name(c), flags(c)) for c in table.columns]))
+    for col in table.columns:
+        for fk in col.foreign_keys:
+            FKS.append((table.name, col.name, fk.column.table.name, int(list(table.primary_key.columns) == [col])))
 
 def pk_col(t):
     for _, (_, tables) in M.items():

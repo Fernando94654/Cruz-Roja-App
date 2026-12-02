@@ -8,10 +8,7 @@ struct KnowledgeAPIService: KnowledgeServicing {
     var client = APIClient()
 
     func fetchKnowledge() async throws -> [KnowledgeChunk] {
-        guard let chunks = try await client.get("knowledge", as: [KnowledgeChunk].self) else {
-            throw APIError.invalidResponse
-        }
-        return chunks
+        try await client.getRequired("knowledge", as: [KnowledgeChunk].self)
     }
 }
 

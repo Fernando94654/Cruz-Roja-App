@@ -16,19 +16,21 @@ Las alertas oficiales solo las registra el sistema y nunca se expone quien publi
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, status
 from sqlalchemy import delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import smn_alerts
 from app.auth import get_current_user
 from app.deps import get_db
-from app.models import CommunityReport, CommunityReportConfirmation, OfficialAlert, User
-from app.models.alerts import CommunityReportFlag, CommunityReportType
+from app.models import CommunityReport, CommunityReportVote, OfficialAlert, User
+from app.models.alerts import CommunityReportType, ReportVote
 from app.schemas.alerts import CommunityReportIn, CommunityReportOut, OfficialAlertOut
+from app.utils import point_wkt, utcnow
 
 router = APIRouter(prefix="/alerts", tags=["Alerts"])
 
@@ -39,32 +41,41 @@ FLAG_LIMIT = 3
 REPORT_RADIUS_KM = 5
 
 
-def now() -> datetime:
-    return datetime.now(timezone.utc)
+def count_of(db: Session, report_id: uuid.UUID, vote: ReportVote) -> int:
+    query = select(func.count()).where(CommunityReportVote.report_id == report_id, CommunityReportVote.vote == vote)
+    return db.scalar(query)
 
 
-def count_of(db: Session, model, report_id: uuid.UUID) -> int:
-    return db.scalar(select(func.count()).where(model.report_id == report_id))
+def vote_of(db: Session, report_id: uuid.UUID, user_id: uuid.UUID) -> ReportVote | None:
+    row = db.get(CommunityReportVote, (report_id, user_id))
+    return row.vote if row else None
 
 
-def done_by(db: Session, model, report_id: uuid.UUID, user_id: uuid.UUID) -> bool:
-    return db.get(model, (report_id, user_id)) is not None
-
-
-def remove_vote(db: Session, model, report_id: uuid.UUID, user_id: uuid.UUID) -> None:
-    db.execute(delete(model).where(model.report_id == report_id, model.user_id == user_id))
+# Cada usuario tiene un solo voto por reporte; None lo elimina
+def set_vote(db: Session, report_id: uuid.UUID, user_id: uuid.UUID, vote: ReportVote | None) -> None:
+    if vote is None:
+        db.execute(delete(CommunityReportVote).where(
+            CommunityReportVote.report_id == report_id, CommunityReportVote.user_id == user_id))
+        return
+    db.execute(
+        insert(CommunityReportVote)
+        .values(report_id=report_id, user_id=user_id, vote=vote)
+        .on_conflict_do_update(index_elements=["report_id", "user_id"], set_={"vote": vote, "created_at": func.now()},
+                               where=CommunityReportVote.vote != vote)
+    )
 
 
 # Convierte un reporte de la base de datos al formato de respuesta, con los votos del usuario actual
 def to_out(db: Session, report: CommunityReport, me: User) -> CommunityReportOut:
+    mine = vote_of(db, report.id, me.id)
     return CommunityReportOut(
         id=report.id,
         type=report.type.value,
         title=report.details or "",
-        confirmations=count_of(db, CommunityReportConfirmation, report.id),
-        confirmed_by_me=done_by(db, CommunityReportConfirmation, report.id, me.id),
-        flags=count_of(db, CommunityReportFlag, report.id),
-        flagged_by_me=done_by(db, CommunityReportFlag, report.id, me.id),
+        confirmations=count_of(db, report.id, ReportVote.confirm),
+        confirmed_by_me=mine == ReportVote.confirm,
+        flags=count_of(db, report.id, ReportVote.flag),
+        flagged_by_me=mine == ReportVote.flag,
         is_mine=report.user_id == me.id,
         expires_at=report.expires_at,
     )
@@ -73,21 +84,21 @@ def to_out(db: Session, report: CommunityReport, me: User) -> CommunityReportOut
 # Regresa 404 si el reporte no existe, ya expiro o fue ocultado por marcas de falso
 def get_active_report(db: Session, report_id: uuid.UUID) -> CommunityReport:
     report = db.get(CommunityReport, report_id)
-    if report is None or report.expires_at <= now() or count_of(db, CommunityReportFlag, report.id) >= FLAG_LIMIT:
+    if report is None or report.expires_at <= utcnow() or count_of(db, report.id, ReportVote.flag) >= FLAG_LIMIT:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="El reporte ya no está vigente")
     return report
 
 
 # Punto geografico a partir de las coordenadas que manda la app
 def nearby(latitude: float, longitude: float):
-    return func.ST_GeogFromText(f"SRID=4326;POINT({longitude} {latitude})")
+    return func.ST_GeogFromText(point_wkt(latitude, longitude))
 
 
 # Alertas que ya iniciaron y no han expirado; con coordenadas, solo las cuya zona contiene ese punto
 def official_alerts(db: Session, latitude: float | None = None, longitude: float | None = None) -> list[OfficialAlertOut]:
     query = (
         select(OfficialAlert)
-        .where(OfficialAlert.starts_at <= now(), or_(OfficialAlert.expires_at.is_(None), OfficialAlert.expires_at > now()))
+        .where(OfficialAlert.starts_at <= utcnow(), or_(OfficialAlert.expires_at.is_(None), OfficialAlert.expires_at > utcnow()))
         .order_by(OfficialAlert.starts_at.desc())
     )
     if latitude is not None and longitude is not None:
@@ -129,7 +140,7 @@ def list_official_alerts_near(
 def active_reports(db: Session, me: User, latitude: float | None = None, longitude: float | None = None) -> list[CommunityReportOut]:
     query = (
         select(CommunityReport)
-        .where(CommunityReport.expires_at > now())
+        .where(CommunityReport.expires_at > utcnow())
         .order_by(CommunityReport.created_at.desc())
     )
     if latitude is not None and longitude is not None:
@@ -161,8 +172,8 @@ def create_report(
         user_id=me.id,
         type=CommunityReportType(data.type),
         details=data.title,
-        location=f"SRID=4326;POINT({data.longitude} {data.latitude})",
-        expires_at=now() + timedelta(hours=REPORT_HOURS),
+        location=point_wkt(data.latitude, data.longitude),
+        expires_at=utcnow() + timedelta(hours=REPORT_HOURS),
     )
     db.add(report)
     db.commit()
@@ -178,10 +189,8 @@ def confirm_report(
     # Un usuario no puede confirmar su propio reporte
     if report.user_id == me.id:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="No puedes confirmar tu propio reporte")
-    remove_vote(db, CommunityReportFlag, report.id, me.id)
-    # Una segunda confirmacion del mismo usuario se ignora, asi la operacion se puede repetir sin duplicar votos
-    if not done_by(db, CommunityReportConfirmation, report.id, me.id):
-        db.add(CommunityReportConfirmation(report_id=report.id, user_id=me.id))
+    # Repetirla no duplica el voto y reemplaza una marca de falso
+    set_vote(db, report.id, me.id, ReportVote.confirm)
     db.commit()
     return to_out(db, report, me)
 
@@ -191,7 +200,8 @@ def unconfirm_report(
     report_id: uuid.UUID, me: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> CommunityReportOut:
     report = get_active_report(db, report_id)
-    remove_vote(db, CommunityReportConfirmation, report.id, me.id)
+    if vote_of(db, report.id, me.id) == ReportVote.confirm:
+        set_vote(db, report.id, me.id, None)
     db.commit()
     return to_out(db, report, me)
 
@@ -201,9 +211,7 @@ def flag_report(
     report_id: uuid.UUID, me: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> CommunityReportOut:
     report = get_active_report(db, report_id)
-    remove_vote(db, CommunityReportConfirmation, report.id, me.id)
-    if not done_by(db, CommunityReportFlag, report.id, me.id):
-        db.add(CommunityReportFlag(report_id=report.id, user_id=me.id))
+    set_vote(db, report.id, me.id, ReportVote.flag)
     db.commit()
     return to_out(db, report, me)
 
@@ -213,6 +221,7 @@ def unflag_report(
     report_id: uuid.UUID, me: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> CommunityReportOut:
     report = get_active_report(db, report_id)
-    remove_vote(db, CommunityReportFlag, report.id, me.id)
+    if vote_of(db, report.id, me.id) == ReportVote.flag:
+        set_vote(db, report.id, me.id, None)
     db.commit()
     return to_out(db, report, me)

@@ -43,7 +43,7 @@ TEST_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/enlace_vital
 
 Tests require `TEST_DATABASE_URL`: a loopback PostgreSQL host, a database name ending in `_test`, and no query overrides. They never derive a target from `.env` or the shared Supabase URL. The fixture refuses to overwrite an existing database, creates its own database, runs the local migrations, rolls back each test, and drops only the database it created. The database role needs local `CREATEDB` privileges.
 
-From the repository root, run the Swift behavior checks with `bash tests/swift/run.sh` (Xcode command-line tools required).
+The Swift tests are in `CruzRojaTests/` at the repository root and run with Cmd + U in Xcode.
 
 ## Curated YouTube lessons
 
@@ -52,6 +52,18 @@ From the repository root, run the Swift behavior checks with `bash tests/swift/r
 Migration `0005` added the publisher and ordered steps columns. The four YouTube lessons were populated in Supabase before this change. Migration `0006` adds `guide_id` and backfills its four existing rows by UUID; afterward, lesson associations are edited in Supabase like any other lesson field. The API has no hardcoded UUID-to-guide catalog, and the completed one-time lesson updater has been removed.
 
 Migration `0008` adds dependent medical profiles after the family-circle migration. This keeps the merged Alembic history in one sequence.
+
+Migrations `0013`-`0016` remove repeated data. Dependents move into `medical_profiles` (with a `relationship`, null for the user's own profile) and their contacts into `emergency_contacts`, keeping their ids. Confirmations and false flags become `community_report_votes`. `shares_location` moves from every circle membership to `users`. `devices`, `users.role`, `qr_token`, `circles.name`/`created_by`, `circle_invitations.token` and `wellbeing_checks.report_id` are dropped. The API responses don't change. Migration `0017` adds `kb_topics` (title and linked guide once per topic) and `/knowledge` returns `topic_title` and `guide_id` on each chunk. Every migration has a `downgrade` that restores the old tables and their data.
+
+Back up Supabase before applying them, and keep `MEDICAL_DATA_KEY` with the dump, since the medical lists are encrypted with it:
+
+```bash
+# Session pooler URL without +psycopg; only the public schema
+pg_dump "postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require" \
+  -n public -Fc -f enlace_vital_$(date +%F).dump
+# Restore into a local database to rehearse, or back into Supabase if needed
+pg_restore --clean --if-exists --no-owner -d "<target url>" enlace_vital_YYYY-MM-DD.dump
+```
 
 ```bash
 # From backend, using the DATABASE_URL configured for the app, after checking its current revision:
@@ -72,14 +84,14 @@ Migration `0010` creates the `guides` table, seeds the six guides the app used t
 
 ## Knowledge base (first-aid RAG)
 
-Plain RAG. Migration `0011` creates `kb_chunks` and `0012` adds its `topic`. The columns are:
+Plain RAG. Migration `0011` creates `kb_chunks`, `0012` adds its `topic`, and `0017` adds `kb_topics` (`id`, `title`, and `guide_id`, the step-by-step guide shown next to the answer). The `kb_chunks` columns are:
 - `id`, a slug;
-- `topic`, the emergency the text belongs to (each topic has two texts: how to recognize it, and what to do);
+- `topic`, the `kb_topics` row the text belongs to (each topic has two texts: how to recognize it, and what to do);
 - `text`, at most 1,800 characters;
 - `embedding`, 768 numbers;
 - `embedding_model`, the model that produced the vector.
 
-`GET /knowledge` (public) returns every chunk, sorted by id; a database error returns 503. The app saves the list and embeds each question on the phone. It scores every chunk by cosine similarity and groups them by topic (a topic counts with its best chunk). Apple's on-device model picks the best of the top 5 topics, then answers from that topic's chunks plus the next best topic's. Phones without Apple's model use the top topic and show its texts as they are.
+`GET /knowledge` (public) returns every chunk, sorted by id, with its `topic_title` and `guide_id`; a database error returns 503. The app saves the list and embeds each question on the phone. It scores every chunk by cosine similarity and groups them by topic (a topic counts with its best chunk). Apple's on-device model picks the best of the top 5 topics, then answers from that topic's chunks plus the next best topic's. Phones without Apple's model use the top topic and show its texts as they are.
 
 When a chunk's text is edited in Supabase, a trigger clears its vector. The app skips chunks without a vector until `load_knowledge` runs again.
 
@@ -95,7 +107,7 @@ The app ships Google's **EmbeddingGemma** (`google/embeddinggemma-300m`), conver
 
 ### Content
 
-`scripts/knowledge_content.py` holds the topics, their sources and the 32 chunks (two per topic: how to recognize it, and what to do). Everything is a draft until Cruz Roja reviews it (RF-16).
+`scripts/knowledge_content.py` holds the topics, their sources, the guide for each topic (`GUIDE_FOR_TOPIC`) and the 32 chunks (two per topic: how to recognize it, and what to do). Everything is a draft until Cruz Roja reviews it (RF-16).
 
 ```bash
 .venv/bin/python -m scripts.load_knowledge       # insert new chunks, embed the ones without a vector, update the app's knowledge.json
@@ -206,7 +218,7 @@ Medical profiles of people the user looks after who don't use the app (parents, 
 
 A dependent that belongs to another user answers 404.
 
-Allergies, conditions and medications are stored encrypted. The demo user id matches `APIConfig.demoUserID` in the iOS app.
+Allergies, conditions and medications are stored encrypted.
 
 ### Sign in
 

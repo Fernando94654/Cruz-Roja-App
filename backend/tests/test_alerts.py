@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import smn_alerts
-from app.auth import create_token
-from app.models import CommunityReport, OfficialAlert, User
+from app.models import CommunityReport, OfficialAlert
 from app.models.alerts import CommunityReportType, Severity
+from tests.helpers import auth, make_user
 
 # Monterrey y Veracruz, para probar el filtro por zona
 MTY = (25.6516, -100.2895)
@@ -17,17 +17,6 @@ NOW = datetime.now(timezone.utc)
 
 def box(west, south, east, north):
     return f"SRID=4326;MULTIPOLYGON((({west} {south},{east} {south},{east} {north},{west} {north},{west} {south})))"
-
-
-def make_user(db, name):
-    user = User(email=f"{name.lower()}@example.com", password_hash="x", name=name)
-    db.add(user)
-    db.flush()
-    return user
-
-
-def auth(user):
-    return {"Authorization": f"Bearer {create_token(user.id)}"}
 
 
 @pytest.fixture(autouse=True)

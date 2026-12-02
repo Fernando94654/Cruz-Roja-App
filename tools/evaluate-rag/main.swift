@@ -1,6 +1,6 @@
 // Measures how often the app's search finds the right topic, with and without Apple's model picking.
 // Run it from the repo root on a Mac:
-//   xcrun swiftc -O CruzRoja/Features/Assistant/Services/{Embedder,BPETokenizer,KnowledgeRetriever,KnowledgeCache,TopicPicker}.swift \
+//   xcrun swiftc -O CruzRoja/Features/Assistant/Services/{Embedder,BPETokenizer,KnowledgeRetriever,KnowledgeCache,TopicPicker}.swift CruzRoja/Core/Persistence/JSONFileStore.swift \
 //       CruzRoja/Features/Assistant/Models/Knowledge.swift CruzRoja/Core/Logging/Log.swift tools/evaluate-rag/main.swift -o /tmp/evaluate-rag
 //   /tmp/evaluate-rag
 import CoreML

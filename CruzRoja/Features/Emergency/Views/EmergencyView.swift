@@ -12,6 +12,7 @@ struct EmergencyView: View {
     @State private var isPressing = false
     @State private var showsConfirmation = DemoMode.isActive("confirm")
     @State private var showsCalm = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(container: AppContainer, requiresHold: Bool = true) {
         self.container = container
@@ -53,8 +54,10 @@ struct EmergencyView: View {
                                 Marker("Tú", coordinate: CLLocationCoordinate2D(location.coordinate))
                                     .tint(.black)
                             }
-                            .frame(height: 170)
+                            .frame(height: 150)
                             .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Mapa con tu ubicación")
 
                             Text(location.address)
                                 .font(.footnote)
@@ -69,21 +72,13 @@ struct EmergencyView: View {
                         }
                     }
 
-                    Spacer(minLength: 24)
-
                     reportButton
 
                     Label("Antes de enviar te pediremos confirmar y tendrás 5 segundos para cancelar.", systemImage: "hand.raised")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
-                    // Respiracion guiada y acompañante con IA para ataques de panico (Features/Calm)
-                    Button { showsCalm = true } label: {
-                        Label("Necesito calmarme", systemImage: "wind")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.primary)
+                    quickHelp
                 }
                 .padding()
             }
@@ -108,6 +103,26 @@ struct EmergencyView: View {
                 path = [.report]
             }
         }
+    }
+
+    // What helps right now without sending a report: the guides, the CPR coach and guided breathing (Features/Calm).
+    // Side by side so they show without scrolling, stacked when the text is large
+    private var quickHelp: some View {
+        let isCompact = typeSize < .xLarge
+        let layout = isCompact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+        return layout {
+            NavigationLink(value: EmergencyRoute.firstAid) {
+                QuickHelpLabel(title: "Primeros auxilios", systemImage: "bandage", isCompact: isCompact)
+            }
+            NavigationLink(value: EmergencyRoute.cprCoach) {
+                QuickHelpLabel(title: "Coach de RCP", systemImage: "camera.viewfinder", isCompact: isCompact)
+            }
+            Button { showsCalm = true } label: {
+                QuickHelpLabel(title: "Necesito calmarme", systemImage: "wind", isCompact: isCompact)
+            }
+        }
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // Held down for 3 seconds to avoid accidental reports, or tapped in simple mode;
@@ -165,6 +180,29 @@ struct EmergencyView: View {
     }
 }
 
+/// Shortcut on the emergency screen: icon over the title, or icon beside it when stacked.
+private struct QuickHelpLabel: View {
+    let title: String
+    let systemImage: String
+    let isCompact: Bool
+
+    var body: some View {
+        let layout = isCompact ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Image(systemName: systemImage)
+                .font(.title2)
+                .foregroundStyle(Color.brandRed)
+            Text(title)
+                .font(isCompact ? .footnote.weight(.medium) : .body.weight(.medium))
+                .multilineTextAlignment(isCompact ? .center : .leading)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 56, maxHeight: .infinity, alignment: isCompact ? .center : .leading)
+        .background(.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+        .contentShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 /// Five-second countdown to cancel before reporting.
 struct CountdownView: View {
     var onFinish: () -> Void
@@ -183,6 +221,8 @@ struct CountdownView: View {
                 .frame(width: 210, height: 210)
                 .background(Color.brandRed, in: Circle())
                 .contentTransition(.numericText())
+                .accessibilityLabel("\(seconds) segundos")
+                .accessibilityAddTraits(.updatesFrequently)
             Text("Se compartirá tu ubicación con Cruz Roja")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

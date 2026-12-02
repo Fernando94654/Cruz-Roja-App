@@ -191,14 +191,12 @@ final class CalmViewModel {
         }
         speech.stop()
         dictationError = nil
-        do {
-            try await dictation.start(onText: { [weak self] text in
-                self?.draft = text
-            }, onError: { [weak self] message in
-                self?.dictationError = message
-            })
-        } catch {
-            dictationError = error.localizedDescription
+        if let message = await dictation.listen(onText: { [weak self] text in
+            self?.draft = text
+        }, onError: { [weak self] message in
+            self?.dictationError = message
+        }) {
+            dictationError = message
         }
     }
 

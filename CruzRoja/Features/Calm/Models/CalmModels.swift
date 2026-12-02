@@ -99,10 +99,7 @@ enum CalmTechnique: String, CaseIterable, Codable, Sendable {
 
 // Lo que entendio la IA (o las reglas) de lo que conto la persona
 struct CalmAssessment: Equatable, Sendable {
-    enum Source: Equatable, Sendable {
-        case ai
-        case rules
-    }
+    typealias Source = AISource
 
     // Intensidad estimada de 1 a 10; nil si no se pudo estimar
     let intensity: Int?

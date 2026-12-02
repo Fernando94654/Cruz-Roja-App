@@ -1,9 +1,5 @@
 import SwiftUI
 
-struct DependentRoute: Hashable {
-    let id: UUID
-}
-
 // Sección de familiares en la pestaña Perfil
 struct DependentsSection: View {
     let viewModel: DependentProfilesViewModel
@@ -48,7 +44,7 @@ struct DependentsSection: View {
             Text("Familiares")
         } footer: {
             if viewModel.isShowingCachedCopy {
-                Text("Sin conexión. Se muestra la última copia guardada.")
+                OfflineCopyNotice()
             }
         }
     }
@@ -59,11 +55,7 @@ struct DependentRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(String(dependent.fullName.prefix(1)).uppercased())
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(Color.brandRed, in: Circle())
+            InitialsAvatar(initials: String(dependent.fullName.prefix(1)).uppercased(), style: .filled)
             VStack(alignment: .leading, spacing: 2) {
                 Text(dependent.fullName)
                 Text(subtitle)
@@ -137,19 +129,9 @@ struct DependentProfileView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Algo salió mal", isPresented: hasError) {
-            Button("Aceptar", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("Algo salió mal", message: viewModel.errorMessage, isEnabled: !isEditing) { viewModel.errorMessage = nil }
     }
 
-    private var hasError: Binding<Bool> {
-        Binding(
-            get: { viewModel.errorMessage != nil && !isEditing },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )
-    }
 }
 
 // Formulario para agregar o editar un familiar
@@ -168,49 +150,26 @@ struct EditDependentView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                ProfileDictationSection(draft: $draft.profile, hasDateOfBirth: $hasDateOfBirth)
-                MedicalProfileFormSections(
-                    draft: $draft.profile,
-                    hasDateOfBirth: $hasDateOfBirth,
-                    relationship: $draft.relationship
-                )
-            }
-            .navigationTitle(isNew ? "Nuevo familiar" : "Editar familiar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if viewModel.isSaving {
-                        ProgressView()
-                    } else {
-                        Button("Guardar", action: save)
-                            .disabled(!canSave)
-                    }
-                }
-            }
-            .alert("No se pudo guardar", isPresented: hasError) {
-                Button("Aceptar", role: .cancel) {}
-            } message: {
-                Text(viewModel.errorMessage ?? "")
-            }
-            .interactiveDismissDisabled(viewModel.isSaving)
+        ProfileEditorScaffold(
+            title: isNew ? "Nuevo familiar" : "Editar familiar",
+            isSaving: viewModel.isSaving,
+            canSave: canSave,
+            errorMessage: viewModel.errorMessage,
+            clearError: { viewModel.errorMessage = nil },
+            onSave: save
+        ) {
+            ProfileDictationSection(draft: $draft.profile, hasDateOfBirth: $hasDateOfBirth)
+            MedicalProfileFormSections(
+                draft: $draft.profile,
+                hasDateOfBirth: $hasDateOfBirth,
+                relationship: $draft.relationship
+            )
         }
     }
 
     private var canSave: Bool {
         !draft.profile.fullName.trimmingCharacters(in: .whitespaces).isEmpty
             && !draft.relationship.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    private var hasError: Binding<Bool> {
-        Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )
     }
 
     private func save() {

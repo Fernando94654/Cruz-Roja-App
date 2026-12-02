@@ -19,9 +19,6 @@ struct LessonsAPIService: LessonsServicing {
 
     // Loads GET /lessons; an empty body is an error, never a sample catalog
     func fetchLessons() async throws -> [Lesson] {
-        guard let lessons = try await client.get("lessons", as: [Lesson].self) else {
-            throw APIError.invalidResponse
-        }
-        return lessons
+        try await client.getRequired("lessons", as: [Lesson].self)
     }
 }

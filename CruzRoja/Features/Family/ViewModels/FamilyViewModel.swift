@@ -202,11 +202,11 @@ final class FamilyViewModel {
     static func normalizedContact(_ contact: String) -> String {
         let trimmed = contact.trimmingCharacters(in: .whitespaces).lowercased()
         if trimmed.contains("@") { return trimmed }
-        return trimmed.filter(\.isNumber)
+        return PhoneNumber.digits(trimmed)
     }
 
     private static func isPhone(_ contact: String) -> Bool {
-        contact.count == 10 && contact.allSatisfy(\.isNumber)
+        contact == PhoneNumber.digits(contact) && PhoneNumber.isValid(contact)
     }
 
     private static func isEmail(_ contact: String) -> Bool {

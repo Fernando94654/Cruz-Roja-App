@@ -72,9 +72,7 @@ final class FoundationModelProfileExtractor: ProfileExtracting {
         let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
         let session = LanguageModelSession(model: model, instructions: Self.instructions + " " + Self.jsonFormat)
         let answer = try await session.respond(to: "Lo que dictó la persona: \(text)").content
-        guard let open = answer.firstIndex(of: "{"), let close = answer.lastIndex(of: "}"),
-              let json = try? JSONDecoder().decode(ProfileJSON.self, from: Data(answer[open...close].utf8))
-        else { throw InvalidModelAnswer() }
+        let json = try OnDeviceModel.decodeJSONObject(ProfileJSON.self, from: answer)
 
         var fields = ProfileFields(source: .ai)
         fields.age = json.age.flatMap { (1...120).contains($0) ? $0 : nil }
@@ -95,10 +93,6 @@ final class FoundationModelProfileExtractor: ProfileExtracting {
         "allergies", "conditions" y "medications" (listas de textos), y "contacts" (lista de objetos con \
         "name", "relationship" y "phone").
         """
-
-    private struct InvalidModelAnswer: LocalizedError {
-        var errorDescription: String? { "respuesta en formato inválido" }
-    }
 
     private struct ProfileJSON: Decodable {
         struct Contact: Decodable {
@@ -133,7 +127,7 @@ final class FoundationModelProfileExtractor: ProfileExtracting {
     // Cada contacto llega como (nombre, parentesco, teléfono)
     private static func contacts(_ list: [(String, String, String)]) -> [EmergencyContact] {
         list.compactMap { rawName, rawRelationship, phone in
-            let digits = MedicalProfile.digitsOnly(phone)
+            let digits = PhoneNumber.digits(phone)
             guard digits.count == 10 else { return nil }
             let relationship = rawRelationship.trimmingCharacters(in: .whitespaces)
             let name = rawName.trimmingCharacters(in: .whitespaces)

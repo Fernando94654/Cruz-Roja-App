@@ -14,40 +14,17 @@ struct EditMedicalProfileView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                ProfileDictationSection(draft: $draft, hasDateOfBirth: $hasDateOfBirth)
-                MedicalProfileFormSections(draft: $draft, hasDateOfBirth: $hasDateOfBirth)
-            }
-            .navigationTitle(viewModel.profile == nil ? "Nuevo perfil" : "Editar perfil")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if viewModel.isSaving {
-                        ProgressView()
-                    } else {
-                        Button("Guardar", action: save)
-                            .disabled(draft.fullName.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
-            }
-            .alert("No se pudo guardar", isPresented: hasError) {
-                Button("Aceptar", role: .cancel) {}
-            } message: {
-                Text(viewModel.errorMessage ?? "")
-            }
-            .interactiveDismissDisabled(viewModel.isSaving)
+        ProfileEditorScaffold(
+            title: viewModel.profile == nil ? "Nuevo perfil" : "Editar perfil",
+            isSaving: viewModel.isSaving,
+            canSave: !draft.fullName.trimmingCharacters(in: .whitespaces).isEmpty,
+            errorMessage: viewModel.errorMessage,
+            clearError: { viewModel.errorMessage = nil },
+            onSave: save
+        ) {
+            ProfileDictationSection(draft: $draft, hasDateOfBirth: $hasDateOfBirth)
+            MedicalProfileFormSections(draft: $draft, hasDateOfBirth: $hasDateOfBirth)
         }
-    }
-
-    private var hasError: Binding<Bool> {
-        Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )
     }
 
     private func save() {

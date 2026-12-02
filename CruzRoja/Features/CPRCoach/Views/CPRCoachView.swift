@@ -28,11 +28,7 @@ struct CPRCoachView: View {
         .sheet(item: Binding(get: { viewModel.summary.map(SummaryItem.init) }, set: { if $0 == nil { viewModel.summary = nil } })) { item in
             CPRSummarySheet(summary: item.summary)
         }
-        .alert("Coach de RCP", isPresented: Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } })) {
-            Button("Aceptar", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("Coach de RCP", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
     private var instructions: some View {
@@ -78,6 +74,9 @@ struct CPRCoachView: View {
                         .animation(.snappy, value: viewModel.count)
                     Text(timeText(viewModel.elapsed)).font(.caption.monospacedDigit())
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Compresiones")
+                .accessibilityValue("\(viewModel.count)")
                 Spacer()
                 VStack(spacing: 4) {
                     RateGauge(rate: viewModel.rate, config: viewModel.config)
@@ -172,6 +171,9 @@ struct RateGauge: View {
                 .foregroundStyle(rateColor)
         }
         .animation(.easeOut(duration: 0.3), value: rate)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ritmo")
+        .accessibilityValue(rate.map { "\(Int($0.rounded())) por minuto" } ?? "Sin medir")
     }
 
     private var rateColor: Color {

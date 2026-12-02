@@ -3,8 +3,8 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.auth import create_token
-from app.models import MedicalProfile, User
+from app.models import MedicalProfile
+from tests.helpers import auth, make_user
 
 URL = "/me/medical-profile"
 
@@ -19,20 +19,9 @@ PROFILE = {
 }
 
 
-def make_user(db, email):
-    user = User(email=email, password_hash="x", name=email)
-    db.add(user)
-    db.flush()
-    return user.id
-
-
-def auth(user_id):
-    return {"Authorization": f"Bearer {create_token(user_id)}"}
-
-
 @pytest.fixture()
 def user_id(db):
-    return make_user(db, "demo@example.com")
+    return make_user(db, email="demo@example.com").id
 
 
 @pytest.fixture()
@@ -63,10 +52,10 @@ def test_requires_sign_in(client, user_id):
 
 
 def test_each_user_only_sees_their_own_profile(client, db, user_id):
-    other = make_user(db, "other@example.com")
+    other = make_user(db, email="other@example.com")
     client.put(URL, json=PROFILE, headers=auth(other))
     assert client.get(URL, headers=auth(user_id)).status_code == 404
-    assert client.get(URL, headers=auth(other)).json()["user_id"] == str(other)
+    assert client.get(URL, headers=auth(other)).json()["user_id"] == str(other.id)
 
 
 def test_put_creates_and_get_returns_profile(api, user_id):
@@ -83,7 +72,7 @@ def test_put_creates_and_get_returns_profile(api, user_id):
 
 def test_medical_lists_are_encrypted_at_rest(api, db, user_id):
     api.put(PROFILE)
-    stored = db.scalar(select(MedicalProfile).where(MedicalProfile.user_id == user_id))
+    stored = db.scalar(select(MedicalProfile).where(MedicalProfile.owner_id == user_id))
     assert b"Penicilina" not in stored.allergies
 
 

@@ -39,7 +39,7 @@ struct FamilyAPIService: FamilyServicing {
     }
 
     func askIfOK(memberID: UUID) async throws -> Family {
-        try await client.post(path("members/\(id(memberID))/wellbeing-check"))
+        try await client.post(path("members/\(memberID.pathComponent)/wellbeing-check"))
     }
 
     func answer(_ answer: WellbeingAnswer) async throws -> Family {
@@ -52,15 +52,15 @@ struct FamilyAPIService: FamilyServicing {
     }
 
     func cancelInvitation(id invitationID: UUID) async throws -> Family {
-        try await client.delete(path("invitations/\(id(invitationID))"))
+        try await client.delete(path("invitations/\(invitationID.pathComponent)"))
     }
 
     func respondToInvitation(id invitationID: UUID, accept: Bool) async throws -> Family {
-        try await client.post(path("invitations/\(id(invitationID))/\(accept ? "accept" : "decline")"))
+        try await client.post(path("invitations/\(invitationID.pathComponent)/\(accept ? "accept" : "decline")"))
     }
 
     func removeMember(id memberID: UUID) async throws -> Family {
-        try await client.delete(path("members/\(id(memberID))"))
+        try await client.delete(path("members/\(memberID.pathComponent)"))
     }
 
     func setSharesLocation(_ shares: Bool) async throws -> Family {
@@ -69,10 +69,6 @@ struct FamilyAPIService: FamilyServicing {
 
     private func path(_ rest: String = "") -> String {
         rest.isEmpty ? "family" : "family/\(rest)"
-    }
-
-    private func id(_ uuid: UUID) -> String {
-        uuid.uuidString.lowercased()
     }
 }
 

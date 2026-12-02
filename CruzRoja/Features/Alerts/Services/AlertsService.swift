@@ -113,19 +113,19 @@ struct AlertsAPIService: AlertsServicing {
     }
 
     func confirm(reportID: UUID) async throws -> CommunityReport {
-        try await client.post(path("reports/\(id(reportID))/confirm"), as: ReportDTO.self).report
+        try await client.post(path("reports/\(reportID.pathComponent)/confirm"), as: ReportDTO.self).report
     }
 
     func unconfirm(reportID: UUID) async throws -> CommunityReport {
-        try await client.delete(path("reports/\(id(reportID))/confirm"), as: ReportDTO.self).report
+        try await client.delete(path("reports/\(reportID.pathComponent)/confirm"), as: ReportDTO.self).report
     }
 
     func flag(reportID: UUID) async throws -> CommunityReport {
-        try await client.post(path("reports/\(id(reportID))/flag"), as: ReportDTO.self).report
+        try await client.post(path("reports/\(reportID.pathComponent)/flag"), as: ReportDTO.self).report
     }
 
     func unflag(reportID: UUID) async throws -> CommunityReport {
-        try await client.delete(path("reports/\(id(reportID))/flag"), as: ReportDTO.self).report
+        try await client.delete(path("reports/\(reportID.pathComponent)/flag"), as: ReportDTO.self).report
     }
 
     // Se obtiene la ubicacion actual antes de enviar el reporte; sin ubicacion no se puede publicar
@@ -144,24 +144,6 @@ struct AlertsAPIService: AlertsServicing {
     private func nearRoute(_ rest: String) async -> String {
         guard let coordinate = await recentLocation.coordinate(from: locationProvider) else { return path(rest) }
         return path("\(rest)/near/\(coordinate.latitude)/\(coordinate.longitude)")
-    }
-
-    private func id(_ uuid: UUID) -> String {
-        uuid.uuidString.lowercased()
-    }
-}
-
-// Guarda la ultima ubicacion un minuto, asi al cargar alertas y reportes se pide una sola vez
-// (CoreLocationService regresa nil si se le pide otra ubicacion mientras busca la primera)
-actor RecentLocation {
-    static let maxAge: TimeInterval = 60
-    private var last: (coordinate: Coordinate, date: Date)?
-
-    func coordinate(from provider: any LocationProviding & Sendable) async -> Coordinate? {
-        if let last, Date().timeIntervalSince(last.date) < Self.maxAge { return last.coordinate }
-        guard let coordinate = await provider.current()?.coordinate else { return nil }
-        last = (coordinate, Date())
-        return coordinate
     }
 }
 

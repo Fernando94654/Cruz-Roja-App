@@ -1,9 +1,5 @@
 import SwiftUI
 
-enum FamilyRoute: Hashable {
-    case member(UUID)
-}
-
 struct FamilyView: View {
     let container: AppContainer
     @State private var viewModel: FamilyViewModel
@@ -68,18 +64,13 @@ struct FamilyView: View {
         // On the stack so they also show over a member's screen
         .overlay(alignment: .bottom) { noticeBanner }
         .task(id: viewModel.notice) {
-            guard viewModel.notice != nil else { return }
+            guard let notice = viewModel.notice else { return }
+            // The banner goes away on its own, so VoiceOver reads it out
+            AccessibilityNotification.Announcement(notice).post()
             try? await Task.sleep(for: .seconds(4))
             withAnimation { viewModel.notice = nil }
         }
-        .alert("No se pudo completar", isPresented: Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .errorAlert("No se pudo completar", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
     @ViewBuilder
@@ -95,16 +86,9 @@ struct FamilyView: View {
                     .tint(Color.brandRed)
             }
         } else if !viewModel.hasLoaded {
-            ProgressView()
+            ProgressView("Cargando a tu familia…")
         } else if let error = viewModel.loadError {
-            ContentUnavailableView {
-                Label("Sin conexión", systemImage: "wifi.slash")
-            } description: {
-                Text(error)
-            } actions: {
-                Button("Reintentar") { Task { await viewModel.load() } }
-                    .buttonStyle(.bordered)
-            }
+            LoadErrorView(message: error, systemImage: "wifi.slash") { await viewModel.load() }
         } else {
             familyList
         }
@@ -250,6 +234,7 @@ struct FamilyView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.title2)
                         .foregroundStyle(Color.brandRed)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(member.firstName) necesita ayuda")
                             .font(.headline)
@@ -275,6 +260,7 @@ struct FamilyView: View {
                 Image(systemName: "questionmark.bubble.fill")
                     .font(.title2)
                     .foregroundStyle(Color.brandRed)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(request.fromName) quiere saber si estás bien")
                         .font(.headline)
@@ -386,13 +372,7 @@ struct MemberAvatar: View {
     let size: CGFloat
 
     var body: some View {
-        Text(member.initials)
-            .font(.system(size: size * 0.38, weight: .semibold))
-            .foregroundStyle(member.status == .needHelp ? Color.brandRed : .secondary)
-            .frame(width: size, height: size)
-            .background(member.status == .needHelp ? Color.brandRed.opacity(0.12) : Color(.systemGray5),
-                        in: Circle())
-            .accessibilityHidden(true)
+        InitialsAvatar(initials: member.initials, size: size, style: member.status == .needHelp ? .alert : .muted)
     }
 }
 
@@ -409,33 +389,6 @@ struct StatusLabel: View {
                 .foregroundStyle(status == .needHelp ? Color.brandRed : .secondary)
                 .fontWeight(status == .needHelp ? .semibold : .regular)
         }
-    }
-}
-
-extension MemberStatus {
-    var text: String {
-        switch self {
-        case .ok: "Está bien"
-        case .needHelp: "Necesita ayuda"
-        case .waiting: "Sin responder"
-        case .unknown: "Sin noticias"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .ok: .green
-        case .needHelp: .brandRed
-        case .waiting: .orange
-        case .unknown: Color(.systemGray3)
-        }
-    }
-}
-
-extension String {
-    // "hace 2 minutos" -> "Hace 2 minutos"
-    var capitalizedFirst: String {
-        prefix(1).uppercased() + dropFirst()
     }
 }
 

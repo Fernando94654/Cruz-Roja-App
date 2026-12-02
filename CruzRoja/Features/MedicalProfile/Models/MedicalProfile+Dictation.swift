@@ -53,9 +53,9 @@ extension MedicalProfile {
             added.append("Medicamentos: \(newMedications.joined(separator: ", "))")
         }
 
-        let knownPhones = Set(copy.contacts.map { Self.digitsOnly($0.phone) })
+        let knownPhones = Set(copy.contacts.map { PhoneNumber.digits($0.phone) })
         let room = max(Self.maxContacts - copy.contacts.count, 0)
-        let newContacts = fields.contacts.filter { !knownPhones.contains(Self.digitsOnly($0.phone)) }.prefix(room)
+        let newContacts = fields.contacts.filter { !knownPhones.contains(PhoneNumber.digits($0.phone)) }.prefix(room)
         if !newContacts.isEmpty {
             copy.contacts += newContacts
             added.append("Contactos: " + newContacts.map { "\($0.name) (\($0.relationship))" }.joined(separator: ", "))

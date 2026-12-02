@@ -5,10 +5,7 @@ import FoundationModels
 
 // Short summary of how the family is doing, shown at the top of the Familia tab
 struct FamilySummary: Equatable, Sendable {
-    enum Source: Equatable, Sendable {
-        case ai
-        case rules
-    }
+    typealias Source = AISource
 
     let text: String
     let source: Source
@@ -27,7 +24,7 @@ final class FallbackFamilySummarizer: FamilySummarizing {
 
     func summarize(_ family: Family) async -> FamilySummary {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability {
+        if #available(iOS 26.0, *), OnDeviceModel.isAvailable {
             let summary = await FoundationModelFamilySummarizer().summarize(family)
             if !summary.text.isEmpty { return summary }
         } else {

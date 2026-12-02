@@ -123,24 +123,10 @@ extension FamilyMember {
     }
 
     var phoneURL: URL? {
-        phone.flatMap { URL(string: "tel:\($0)") }
+        phone.flatMap(PhoneNumber.callURL)
     }
 
-    // 8112345678 -> 81 1234 5678
     var formattedPhone: String? {
-        guard let phone, phone.count == 10 else { return phone }
-        let digits = Array(phone)
-        return "\(String(digits[0..<2])) \(String(digits[2..<6])) \(String(digits[6...]))"
-    }
-}
-
-// Opens the route in the maps app the user picks
-enum Directions {
-    static func appleMaps(to coordinate: Coordinate) -> URL {
-        URL(string: "https://maps.apple.com/?daddr=\(coordinate.latitude),\(coordinate.longitude)&dirflg=d")!
-    }
-
-    static func googleMaps(to coordinate: Coordinate) -> URL {
-        URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(coordinate.latitude),\(coordinate.longitude)&travelmode=driving")!
+        phone.map(PhoneNumber.formatted)
     }
 }

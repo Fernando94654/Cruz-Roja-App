@@ -7,75 +7,36 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
-from app.crypto import decrypt_list, encrypt_list
 from app.deps import get_db
-from app.models import DependentContact, DependentProfile, User
-from app.models.medical import BloodType
-from app.schemas.medical_profile import DependentProfileIn, DependentProfileOut, EmergencyContactSchema
+from app.models import MedicalProfile, User
+from app.schemas.medical_profile import DependentProfileIn, DependentProfileOut
+from app.services.medical import apply_profile, profile_fields
 
 router = APIRouter(prefix="/me", tags=["Dependent profiles"])
 
 MAX_DEPENDENTS = 10
 
 
-def contacts_of(db: Session, dependent_id: uuid.UUID) -> list[DependentContact]:
-    query = (
-        select(DependentContact)
-        .where(DependentContact.dependent_id == dependent_id)
-        .order_by(DependentContact.position)
-    )
-    return list(db.scalars(query))
+def to_out(db: Session, dependent: MedicalProfile) -> DependentProfileOut:
+    return DependentProfileOut(id=dependent.id, relationship=dependent.relationship, **profile_fields(db, dependent))
 
 
-def to_out(db: Session, dependent: DependentProfile) -> DependentProfileOut:
-    return DependentProfileOut(
-        id=dependent.id,
-        relationship=dependent.relationship,
-        full_name=dependent.full_name,
-        date_of_birth=dependent.date_of_birth,
-        blood_type=dependent.blood_type.value if dependent.blood_type else "unknown",
-        allergies=decrypt_list(dependent.allergies),
-        conditions=decrypt_list(dependent.conditions),
-        medications=decrypt_list(dependent.medications),
-        contacts=[EmergencyContactSchema.model_validate(c) for c in contacts_of(db, dependent.id)],
-        updated_at=dependent.updated_at,
-    )
+def dependents_of(user_id: uuid.UUID):
+    return select(MedicalProfile).where(MedicalProfile.owner_id == user_id, MedicalProfile.relationship.is_not(None))
 
 
-def get_dependent(db: Session, user_id: uuid.UUID, dependent_id: uuid.UUID) -> DependentProfile:
-    dependent = db.get(DependentProfile, dependent_id)
-    if dependent is None or dependent.owner_id != user_id:
+def get_dependent(db: Session, user_id: uuid.UUID, dependent_id: uuid.UUID) -> MedicalProfile:
+    dependent = db.scalar(dependents_of(user_id).where(MedicalProfile.id == dependent_id))
+    if dependent is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Familiar no encontrado")
     return dependent
-
-
-def apply(db: Session, dependent: DependentProfile, data: DependentProfileIn) -> None:
-    dependent.relationship = data.relationship
-    dependent.full_name = data.full_name
-    dependent.date_of_birth = data.date_of_birth
-    dependent.blood_type = None if data.blood_type == "unknown" else BloodType(data.blood_type)
-    dependent.allergies = encrypt_list(data.allergies)
-    dependent.conditions = encrypt_list(data.conditions)
-    dependent.medications = encrypt_list(data.medications)
-    dependent.updated_at = func.now()
-
-    for contact in contacts_of(db, dependent.id):
-        db.delete(contact)
-    db.add_all(
-        DependentContact(dependent_id=dependent.id, position=i, **c.model_dump())
-        for i, c in enumerate(data.contacts)
-    )
 
 
 # GET: regresa la lista de familiares del usuario
 @router.get("/dependents", response_model=list[DependentProfileOut])
 def list_dependents(me: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[DependentProfileOut]:
     user_id = me.id
-    query = (
-        select(DependentProfile)
-        .where(DependentProfile.owner_id == user_id)
-        .order_by(DependentProfile.created_at, DependentProfile.id)
-    )
+    query = dependents_of(user_id).order_by(MedicalProfile.created_at, MedicalProfile.id)
     return [to_out(db, d) for d in db.scalars(query)]
 
 
@@ -84,14 +45,13 @@ def create_dependent(
     data: DependentProfileIn, me: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> DependentProfileOut:
     user_id = me.id
-    count = db.scalar(select(func.count()).where(DependentProfile.owner_id == user_id))
+    count = db.scalar(select(func.count()).select_from(dependents_of(user_id).subquery()))
     if count >= MAX_DEPENDENTS:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Puedes registrar hasta {MAX_DEPENDENTS} familiares")
 
-    dependent = DependentProfile(owner_id=user_id, relationship=data.relationship, full_name=data.full_name)
+    dependent = MedicalProfile(owner_id=user_id, relationship=data.relationship)
     db.add(dependent)
-    db.flush()  # assigns the id so contacts can point to it
-    apply(db, dependent, data)
+    apply_profile(db, dependent, data)
     db.commit()
     db.refresh(dependent)
     return to_out(db, dependent)
@@ -112,7 +72,8 @@ def update_dependent(
     db: Session = Depends(get_db),
 ) -> DependentProfileOut:
     dependent = get_dependent(db, me.id, dependent_id)
-    apply(db, dependent, data)
+    dependent.relationship = data.relationship
+    apply_profile(db, dependent, data)
     db.commit()
     db.refresh(dependent)
     return to_out(db, dependent)

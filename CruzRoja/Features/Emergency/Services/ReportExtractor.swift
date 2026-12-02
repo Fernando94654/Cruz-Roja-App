@@ -1,11 +1,5 @@
 import Foundation
 
-// Who filled the fields; rules carry the reason the AI wasn't used, if any
-enum ExtractionSource: Equatable, Sendable {
-    case ai
-    case rules(reason: String?)
-}
-
 // Fields detected in the free text; nil means "not mentioned"
 struct ExtractedFields: Equatable, Sendable {
     var reportingFor: ReportingFor?
@@ -88,7 +82,7 @@ struct RuleBasedReportExtractor: Sendable {
 
     /// Lowercases and strips accents so keywords match.
     static func normalize(_ text: String) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX")).lowercased()
+        text.foldedForMatching
     }
 
     private static func firstMatch(_ text: String, _ rules: [([String], String)]) -> String? {

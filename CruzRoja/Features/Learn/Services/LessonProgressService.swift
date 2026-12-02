@@ -34,7 +34,7 @@ struct LessonProgressAPIService: LessonProgressServicing {
 
     // Sends DELETE /lessons/{id}/completion
     func uncomplete(_ lessonID: UUID) async throws {
-        try await client.delete("lessons/\(lessonID.uuidString)/completion")
+        try await client.delete("lessons/\(lessonID.pathComponent)/completion")
     }
 
     private struct CompletionsRequest: Encodable {

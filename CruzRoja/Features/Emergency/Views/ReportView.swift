@@ -131,11 +131,7 @@ struct ReportView: View {
             .task { await viewModel.locate() }
             .task { viewModel.prewarmAI() }
             .onDisappear { viewModel.dictation.stop() }
-            .alert("Aviso", isPresented: hasError) {
-                Button("Aceptar", role: .cancel) {}
-            } message: {
-                Text(viewModel.errorMessage ?? "")
-            }
+            .errorAlert("Aviso", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
         }
         .navigationTitle("Reporte")
         .navigationBarTitleDisplayMode(.inline)
@@ -161,12 +157,6 @@ struct ReportView: View {
         return "Automática · ±\(location.accuracyMeters) m"
     }
 
-    private var hasError: Binding<Bool> {
-        Binding(
-            get: { viewModel.errorMessage != nil },
-            set: { if !$0 { viewModel.errorMessage = nil } }
-        )
-    }
 
     private func textField(_ title: String, _ text: Binding<String>) -> some View {
         LabeledContent(title) {

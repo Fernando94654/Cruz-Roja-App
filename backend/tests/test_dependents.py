@@ -3,9 +3,9 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.auth import create_token
-from app.models import DependentContact, DependentProfile, User
+from app.models import EmergencyContact, MedicalProfile
 from app.routers.dependents import MAX_DEPENDENTS
+from tests.helpers import auth, make_user
 
 GRANDMA = {
     "relationship": "Abuela",
@@ -19,20 +19,9 @@ GRANDMA = {
 }
 
 
-def make_user(db, email):
-    user = User(email=email, password_hash="x", name=email)
-    db.add(user)
-    db.flush()
-    return user.id
-
-
 @pytest.fixture()
 def user_id(db):
-    return make_user(db, "owner@example.com")
-
-
-def auth(user_id):
-    return {"Authorization": f"Bearer {create_token(user_id)}"}
+    return make_user(db, email="owner@example.com").id
 
 
 def url(dependent_id=None):
@@ -101,11 +90,11 @@ def test_delete_removes_profile_and_contacts(api, db):
     dependent_id = api.post(GRANDMA).json()["id"]
     assert api.delete(dependent_id).status_code == 204
     assert api.get(dependent_id).status_code == 404
-    assert db.scalars(select(DependentContact)).all() == []
+    assert db.scalars(select(EmergencyContact)).all() == []
 
 
 def test_cannot_touch_another_users_dependent(client, db, api):
-    other = make_user(db, "other@example.com")
+    other = make_user(db, email="other@example.com")
     dependent_id = client.post(url(), json=GRANDMA, headers=auth(other)).json()["id"]
     assert api.get(dependent_id).status_code == 404
     assert api.put(dependent_id, GRANDMA).status_code == 404
@@ -115,7 +104,7 @@ def test_cannot_touch_another_users_dependent(client, db, api):
 
 def test_medical_lists_are_encrypted_at_rest(api, db, user_id):
     api.post(GRANDMA)
-    stored = db.scalar(select(DependentProfile).where(DependentProfile.owner_id == user_id))
+    stored = db.scalar(select(MedicalProfile).where(MedicalProfile.owner_id == user_id))
     assert b"Metformina" not in stored.medications
 
 

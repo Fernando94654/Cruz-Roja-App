@@ -20,7 +20,7 @@ final class EmergencyReportViewModel {
     private(set) var shareURL: String?
     var errorMessage: String?
 
-    let operatorPhone = APIConfig.operatorPhone
+    let operatorPhone = EmergencyNumbers.operatorSMS
     let dictation: Dictating
 
     private let service: EmergencyReportServicing
@@ -129,21 +129,19 @@ final class EmergencyReportViewModel {
         fillMessage = nil
         isPreparingDictation = true
         defer { isPreparingDictation = false }
-        do {
-            try await dictation.start(onText: { [weak self] text in
-                guard let self else { return }
-                report.description = text
-            }, onError: { [weak self] message in
-                guard let self else { return }
-                if report.description.isEmpty { report.description = textBeforeDictation }
-                errorMessage = message
-            })
-        } catch is CancellationError {
+        let failure = await dictation.listen(onText: { [weak self] text in
+            guard let self else { return }
+            report.description = text
+        }, onError: { [weak self] message in
+            guard let self else { return }
             if report.description.isEmpty { report.description = textBeforeDictation }
-        } catch {
+            errorMessage = message
+        })
+        // Cancelled or failed: give back what was typed before
+        if failure != nil || !dictation.isListening {
             if report.description.isEmpty { report.description = textBeforeDictation }
-            errorMessage = error.localizedDescription
         }
+        if let failure { errorMessage = failure }
     }
 
     /// Gets the current location and address.

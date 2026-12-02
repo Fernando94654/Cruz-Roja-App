@@ -9,15 +9,18 @@ final class SpeechService: NSObject, SpeechSynthesizing, AVSpeechSynthesizerDele
     }
 
     @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
-    @ObservationIgnored nonisolated(unsafe) private var voice: AVSpeechSynthesisVoice?
+
+    // Looking up the voice blocks its thread for a while, so it is done once for every SpeechService and on a
+    // background queue: never on the main thread, and not on the Swift concurrency pool, which has few threads
+    nonisolated(unsafe) private static var voice: AVSpeechSynthesisVoice?
+    private static let voiceLookup: Void = DispatchQueue.global(qos: .userInitiated).async {
+        voice = AVSpeechSynthesisVoice(language: "es-MX") ?? AVSpeechSynthesisVoice(language: "es-ES")
+    }
 
     override init() {
         super.init()
         synthesizer.delegate = self
-        // Looking up the voice blocks the main thread, so it runs detached
-        Task.detached(priority: .userInitiated) {
-            self.voice = AVSpeechSynthesisVoice(language: "es-MX") ?? AVSpeechSynthesisVoice(language: "es-ES")
-        }
+        _ = Self.voiceLookup
     }
 
     func speak(_ text: String) {
@@ -27,7 +30,7 @@ final class SpeechService: NSObject, SpeechSynthesizing, AVSpeechSynthesizerDele
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voice
+        utterance.voice = Self.voice
         synthesizer.speak(utterance)
     }
 

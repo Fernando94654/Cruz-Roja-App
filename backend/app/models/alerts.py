@@ -57,17 +57,17 @@ class CommunityReport(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
-class CommunityReportConfirmation(Base):
-    __tablename__ = "community_report_confirmations"
+class ReportVote(enum.Enum):
+    confirm = "confirm"
+    flag = "flag"
+
+
+class CommunityReportVote(Base):
+    """One vote per user per report: either it happened (confirm) or it's false (flag)."""
+
+    __tablename__ = "community_report_votes"
 
     report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("community_reports.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    created_at: Mapped[datetime] = timestamp_now()
-
-
-class CommunityReportFlag(Base):
-    __tablename__ = "community_report_flags"
-
-    report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("community_reports.id", ondelete="CASCADE"), primary_key=True)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    vote: Mapped[ReportVote] = mapped_column(Enum(ReportVote, name="report_vote"))
     created_at: Mapped[datetime] = timestamp_now()

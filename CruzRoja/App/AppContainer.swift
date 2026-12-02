@@ -13,6 +13,8 @@ final class AppContainer {
     private let authService: AuthServicing
     private let medicalProfileService: MedicalProfileServicing
     private let medicalProfileCache: MedicalProfileCache
+    private let dependentProfilesService: DependentProfilesServicing
+    private let dependentProfilesCache: DependentProfilesCache
     private let emergencyReportService: EmergencyReportServicing
     private let reportExtractor: ReportExtracting
     private let firstAidAssistant: FirstAidAssisting
@@ -35,6 +37,8 @@ final class AppContainer {
         authService: AuthServicing = MockAuthService(),
         medicalProfileService: MedicalProfileServicing,
         medicalProfileCache: MedicalProfileCache = MedicalProfileCache(),
+        dependentProfilesService: DependentProfilesServicing = MockDependentProfilesService(),
+        dependentProfilesCache: DependentProfilesCache = DependentProfilesCache(),
         emergencyReportService: EmergencyReportServicing = MockEmergencyReportService(),
         reportExtractor: ReportExtracting? = nil,
         firstAidAssistant: FirstAidAssisting? = nil,
@@ -56,6 +60,13 @@ final class AppContainer {
         self.authService = authService
         self.medicalProfileService = medicalProfileService
         self.medicalProfileCache = medicalProfileCache
+        self.dependentProfilesService = dependentProfilesService
+        self.dependentProfilesCache = dependentProfilesCache
+        // This account's medical data must not stay on the phone after signing out
+        session.onSignOut = {
+            medicalProfileCache.clear()
+            dependentProfilesCache.clear()
+        }
         self.emergencyReportService = emergencyReportService
         self.reportExtractor = reportExtractor ?? RuleBasedReportExtractor()
         let knowledgeRetriever = KnowledgeRetriever(cache: knowledgeCache)
@@ -84,6 +95,7 @@ final class AppContainer {
         locationProvider: CoreLocationService(),
         dictation: { SpeechDictation() },
         medicalProfileService: MockMedicalProfileService(),
+        dependentProfilesCache: DependentProfilesCache(directory: FileManager.default.temporaryDirectory),
         reportExtractor: FallbackReportExtractor()
     )
 
@@ -95,6 +107,7 @@ final class AppContainer {
         dictation: { SpeechDictation() },
         authService: AuthAPIService(),
         medicalProfileService: MedicalProfileAPIService(),
+        dependentProfilesService: DependentProfilesAPIService(),
         emergencyReportService: EmergencyReportAPIService(),
         reportExtractor: FallbackReportExtractor(),
         alertsService: DemoMode.isActive("alerts") ? MockAlertsService() : AlertsAPIService(locationProvider: CoreLocationService()),
@@ -117,6 +130,7 @@ final class AppContainer {
         dictation: { SpeechDictation() },
         medicalProfileService: MockMedicalProfileService(),
         medicalProfileCache: MedicalProfileCache(directory: FileManager.default.temporaryDirectory),
+        dependentProfilesCache: DependentProfilesCache(directory: FileManager.default.temporaryDirectory),
         lessonsService: LessonsAPIService(),
         lessonProgressService: LessonProgressAPIService(),
         lessonProgressStore: LessonProgressStore(defaults: UserDefaults(suiteName: "preview") ?? .standard),
@@ -154,6 +168,16 @@ final class AppContainer {
         MedicalProfileViewModel(service: medicalProfileService, cache: medicalProfileCache)
     }
 
+    // People the user looks after, with their offline copy
+    func makeDependentProfilesViewModel() -> DependentProfilesViewModel {
+        DependentProfilesViewModel(service: dependentProfilesService, cache: dependentProfilesCache)
+    }
+
+    // Dependents saved on the phone (Perfil > Familiares), for the emergency report
+    func savedDependents() -> [DependentProfile] {
+        dependentProfilesCache.load() ?? []
+    }
+
     // Last profile saved on the phone, for the simple mode buttons; the sample one in the screenshot demo
     func cachedMedicalProfile() -> MedicalProfile? {
         DemoMode.isActive("simple") ? .sample : medicalProfileCache.load()
@@ -163,6 +187,7 @@ final class AppContainer {
     func makeEmergencyReportViewModel(report: EmergencyReport = EmergencyReport(),
                                       location: EmergencyLocation? = nil, shareURL: String? = nil) -> EmergencyReportViewModel {
         let cache = medicalProfileCache
+        let dependentsCache = dependentProfilesCache
         let ambulance = ambulance
         return EmergencyReportViewModel(
             report: report,
@@ -173,7 +198,7 @@ final class AppContainer {
             locationProvider: locationProvider,
             dictation: dictationFactory(),
             medicalSummary: { cache.load()?.reportSummary },
-            savedDependents: { Self.savedDependents() },
+            savedDependents: { dependentsCache.load() ?? [] },
             onSent: { ambulance.request() }
         )
     }

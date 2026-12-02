@@ -40,16 +40,12 @@ final class ProfileDictationViewModel {
         errorMessage = nil
         isPreparing = true
         defer { isPreparing = false }
-        do {
-            try await dictation.start(onText: { [weak self] text in
-                self?.transcript = text
-            }, onError: { [weak self] message in
-                self?.errorMessage = message
-            })
-        } catch is CancellationError {
-            return
-        } catch {
-            errorMessage = error.localizedDescription
+        if let message = await dictation.listen(onText: { [weak self] text in
+            self?.transcript = text
+        }, onError: { [weak self] message in
+            self?.errorMessage = message
+        }) {
+            errorMessage = message
         }
     }
 

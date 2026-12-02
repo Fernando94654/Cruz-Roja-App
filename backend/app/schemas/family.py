@@ -1,19 +1,10 @@
-import re
 import uuid
-from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, PlainSerializer, field_validator
+from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.common import UtcDatetime, digits_only, non_blank
 
-def iso_utc(value: datetime) -> str:
-    # Same format as the medical profile, iOS parses it as is
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-UtcDatetime = Annotated[datetime, PlainSerializer(iso_utc, return_type=str)]
 MemberStatus = Literal["ok", "need_help", "waiting", "unknown"]
 
 
@@ -25,7 +16,7 @@ def normalize_contact(value: str) -> str:
         if not local or "." not in domain or " " in value:
             raise ValueError("el correo no es válido")
         return value
-    digits = re.sub(r"\D", "", value)
+    digits = digits_only(value)
     if len(digits) != 10:
         raise ValueError("escribe un celular de 10 dígitos o un correo")
     return digits
@@ -76,17 +67,9 @@ class FamilyOut(BaseModel):
 
 
 class InvitationIn(BaseModel):
-    name: str = Field(max_length=120)
+    name: Annotated[str, Field(max_length=120), non_blank("escribe el nombre de tu familiar")]
     contact: str = Field(max_length=255)
     relationship: str | None = Field(default=None, max_length=40)
-
-    @field_validator("name")
-    @classmethod
-    def name_required(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("escribe el nombre de tu familiar")
-        return value
 
     @field_validator("contact")
     @classmethod

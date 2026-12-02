@@ -27,9 +27,10 @@ A person reports an emergency, for themselves or someone else, by typing or dict
 | Screens | `Views/EmergencyView.swift`, `Views/ReportView.swift`, `Views/SummaryView.swift`, `Views/EmergencyDestinations.swift` (navigation) |
 | Ambulance | `Services/AmbulanceTracker.swift`, `Views/AmbulanceStatusBar.swift`, `Views/AmbulanceStatusModifier.swift` |
 | Logic | `ViewModels/EmergencyReportViewModel.swift` |
-| AI and rules | `Services/FallbackReportExtractor.swift`, `Services/FoundationModelReportExtractor.swift`, `Services/ReportExtractor.swift`, `Services/ReportSummarizer.swift` |
+| AI and rules | `Services/FallbackReportExtractor.swift`, `Services/FoundationModelReportExtractor.swift`, `Services/ReportExtractor.swift`, `Services/ReportSummarizer.swift`, `CruzRoja/Core/AI/OnDeviceModel.swift` (availability and JSON answers) |
 | Network | `Services/EmergencyReportService.swift` |
 | Dictation and GPS | `CruzRoja/Core/Speech/SpeechDictation.swift`, `CruzRoja/Core/Location/CoreLocationService.swift` |
+| Phone numbers | `CruzRoja/Core/Phone/PhoneNumber.swift` (`EmergencyNumbers.operatorSMS`, 911) |
 | Wiring | `CruzRoja/App/AppContainer.swift` (`makeEmergencyReportViewModel`) |
 | Backend | `backend/app/routers/emergency_reports.py`, `schemas/emergency_report.py`, `models/reports.py`, migration `0004_emergency_report_sharing.py` |
 | Tests | `backend/tests/test_emergency_reports.py` |

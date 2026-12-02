@@ -41,16 +41,29 @@ The app uses SwiftUI with MVVM and is organized by feature. Each feature has the
 ```
 CruzRoja/
 ├── App/          entry point, tabs and AppContainer
-├── Core/         networking, speech, location, QR, design
-└── Features/     Emergency · MedicalProfile · Assistant · Learn · Family · Alerts · Auth
+├── Core/         networking, offline copies, on-device AI, phone numbers, session,
+│                 speech, location, QR, design and shared UI components
+└── Features/     Emergency · MedicalProfile · Assistant · CPRCoach · Calm · SimpleMode
+    │             Learn · Family · Alerts · Auth
     └── <Feature>/Models · Services · ViewModels · Views
 
 backend/
 ├── app/routers   endpoints (controllers)
+├── app/services  logic shared by routers
 ├── app/schemas   JSON validation (Pydantic)
 ├── app/models    tables (SQLAlchemy + PostGIS)
-└── alembic/      migrations
+└── alembic/      migrations 0001-0017
 ```
+
+## Key workflows
+
+**Emergency report autofill.** The person types or dictates what happens; the on-device model (Foundation Models) fills the report fields and writes a summary, and keyword rules take over when Apple Intelligence isn't available.
+
+![Report autofill flow](docs/architecture/png/08-report-autofill-flow.png)
+
+**CPR coach.** The front camera and Apple Vision find the rescuer's shoulders, elbows and wrists in each frame; the app counts compressions, checks the arm angle and corrects the rhythm out loud.
+
+![CPR coach flow](docs/architecture/png/07-cpr-coach-flow.png)
 
 ## Run it
 

@@ -20,7 +20,7 @@ enum TopicPicker {
         let list = titles.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
         let session = LanguageModelSession(model: model, instructions: instructions)
         let prompt = "Situación: \(question)\n\nTemas:\n\(list)\n\nNúmero del tema:"
-        guard let answer = try? await session.respond(to: prompt, options: GenerationOptions(samplingMode: .greedy)).content,
+        guard let answer = try? await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy)).content,
               let number = Int(String(answer.drop { !$0.isNumber }.prefix { $0.isNumber })),
               number >= 1, number <= titles.count else { return nil }
         return number - 1
