@@ -1,10 +1,9 @@
-import MessageUI
 import SwiftUI
 
-/// Report review, sending and SMS to the operator.
+/// Report review, sending and the call to Cruz Roja.
 struct SummaryView: View {
     let viewModel: EmergencyReportViewModel
-    @State private var showsComposer = false
+    @Environment(\.openURL) private var openURL
     @State private var showsCalm = false
 
     private var report: EmergencyReport { viewModel.report }
@@ -14,15 +13,13 @@ struct SummaryView: View {
             if viewModel.isSent {
                 Section("Seguimiento") {
                     trackingStep("Reporte recibido", "Guardado en Cruz Roja", done: true)
-                    trackingStep("Ubicación enviada", "SMS al operador con enlace", done: true)
+                    trackingStep("Llamada a Cruz Roja", PhoneNumber.formatted(viewModel.cruzRojaPhone), done: true)
                     trackingStep("Unidad en camino", "Ambulancia 214 · ≈ 8 min", done: false)
                 }
 
-                if MFMessageComposeViewController.canSendText() {
-                    Section {
-                        Button { showsComposer = true } label: {
-                            Label("Enviar SMS de nuevo", systemImage: "message")
-                        }
+                Section {
+                    Button(action: callCruzRoja) {
+                        Label("Llamar a Cruz Roja (\(PhoneNumber.formatted(viewModel.cruzRojaPhone)))", systemImage: "phone.fill")
                     }
                 }
 
@@ -69,10 +66,8 @@ struct SummaryView: View {
                 Section {
                     Button {
                         Task {
-                            // The simulator can't send SMS, so the composer only opens on a device
-                            if await viewModel.send(), MFMessageComposeViewController.canSendText() {
-                                showsComposer = true
-                            }
+                            // iOS asks to confirm the call, so the person taps Call; the simulator ignores it
+                            if await viewModel.send() { callCruzRoja() }
                         }
                     } label: {
                         Text(viewModel.isSending ? "Enviando…" : "Enviar a Cruz Roja")
@@ -93,14 +88,13 @@ struct SummaryView: View {
         .animation(.default, value: viewModel.isSent)
         .navigationTitle(viewModel.isSent ? "Reporte enviado" : "Revisar reporte")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showsComposer) {
-            MessageComposer(recipient: viewModel.operatorPhone, body: viewModel.smsBody)
-                .ignoresSafeArea()
-        }
         .fullScreenCover(isPresented: $showsCalm) { CalmView() }
         .errorAlert("No se pudo enviar", message: viewModel.errorMessage) { viewModel.errorMessage = nil }
     }
 
+    private func callCruzRoja() {
+        if let url = viewModel.callURL { openURL(url) }
+    }
 
     private func row(_ title: String, _ value: String) -> some View {
         LabeledContent(title, value: value.isEmpty ? "—" : value)
@@ -119,39 +113,6 @@ struct SummaryView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? "Listo" : "En curso")
-    }
-}
-
-// Native SMS composer prefilled with the summary and the operator link
-struct MessageComposer: UIViewControllerRepresentable {
-    let recipient: String
-    let body: String
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> MFMessageComposeViewController {
-        let controller = MFMessageComposeViewController()
-        controller.recipients = [recipient]
-        controller.body = body
-        controller.messageComposeDelegate = context.coordinator
-        return controller
-    }
-
-    func updateUIViewController(_ controller: MFMessageComposeViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(dismiss: dismiss)
-    }
-
-    final class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
-        let dismiss: DismissAction
-
-        init(dismiss: DismissAction) {
-            self.dismiss = dismiss
-        }
-
-        func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
-            dismiss()
-        }
     }
 }
 

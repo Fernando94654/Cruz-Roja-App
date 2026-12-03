@@ -20,7 +20,7 @@ final class EmergencyReportViewModel {
     private(set) var shareURL: String?
     var errorMessage: String?
 
-    let operatorPhone = EmergencyNumbers.operatorSMS
+    let cruzRojaPhone = EmergencyNumbers.cruzRojaMonterrey
     let dictation: Dictating
 
     private let service: EmergencyReportServicing
@@ -63,7 +63,8 @@ final class EmergencyReportViewModel {
 
     var isSent: Bool { shareURL != nil }
     var summary: String { aiSummary ?? ReportSummarizer.summarize(report) }
-    var smsBody: String { "EMERGENCIA Cruz Roja: \(summary) Ubicación: \(shareURL ?? "")" }
+    // Opens the dialer with Cruz Roja; the person still taps Call
+    var callURL: URL? { PhoneNumber.callURL(cruzRojaPhone) }
 
     var patientDescription: String {
         report.patientName.map { "\(report.reportingFor.label) (\($0))" } ?? report.reportingFor.label
@@ -158,7 +159,7 @@ final class EmergencyReportViewModel {
         location = EmergencyLocation(coordinate: current.coordinate, address: address, accuracyMeters: current.accuracyMeters)
     }
 
-    // Returns true when the report was stored so the view can open the SMS composer
+    // Returns true when the report was stored so the view can open the dialer
     func send() async -> Bool {
         guard !isSending else { return false }
         guard let location else {

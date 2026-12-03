@@ -176,7 +176,7 @@ struct EmergencyReportViewModelTests {
         #expect(await viewModel.send())
 
         #expect(await service.medicalSummaries == ["Sangre O+ · Alergias: Penicilina", nil])
-        #expect(viewModel.smsBody.hasSuffix("Ubicación: http://localhost:8000/r/abc"))
+        #expect(viewModel.callURL?.absoluteString == "tel://8114771477")
     }
 
     @Test func fillsTheReportWhenDictationStops() async {
