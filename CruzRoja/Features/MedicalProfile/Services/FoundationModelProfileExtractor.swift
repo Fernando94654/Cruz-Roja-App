@@ -5,7 +5,7 @@ import FoundationModels
 // Respuesta que debe dar la IA del iPhone; vacío o 0 = no se mencionó
 @available(iOS 26.0, *)
 @Generable
-struct ProfileDraft {
+struct DictationDraft {
     @Guide(description: "Edad en años si la persona la dijo; 0 si no la dijo.", .range(0...120))
     var age: Int
 
@@ -59,7 +59,7 @@ final class FoundationModelProfileExtractor: ProfileExtracting {
         let session = LanguageModelSession(instructions: Self.instructions)
         Log.ai.info("Profile prompt (\(text.count) chars)")
         do {
-            let draft = try await session.respond(to: "Lo que dictó la persona: \(text)", generating: ProfileDraft.self).content
+            let draft = try await session.respond(to: "Lo que dictó la persona: \(text)", generating: DictationDraft.self).content
             return Self.fields(from: draft)
         } catch LanguageModelSession.GenerationError.guardrailViolation {
             // Los temas de salud a veces activan el filtro; se reintenta en modo texto, que es más permisivo
@@ -110,7 +110,7 @@ final class FoundationModelProfileExtractor: ProfileExtracting {
         let contacts: [Contact]?
     }
 
-    private static func fields(from draft: ProfileDraft) -> ProfileFields {
+    private static func fields(from draft: DictationDraft) -> ProfileFields {
         var fields = ProfileFields(source: .ai)
         fields.age = draft.age > 0 ? draft.age : nil
         fields.dateOfBirth = ProfileFields.birthDate(iso: draft.birthDate)

@@ -53,36 +53,3 @@ struct MedicalProfileDetailSections: View {
         }
     }
 }
-
-// Vista previa del código QR
-struct MedicalProfileQRSection: View {
-    let profile: MedicalProfile
-    @Binding var includesContacts: Bool
-    let onShowFullScreen: () -> Void
-
-    var body: some View {
-        Section {
-            Button(action: onShowFullScreen) {
-                HStack(spacing: 16) {
-                    if let image = QRCodeGenerator.image(for: profile.qrText(includeContacts: includesContacts)) {
-                        Image(uiImage: image)
-                            .interpolation(.none)
-                            .resizable()
-                            .frame(width: 96, height: 96)
-                            .accessibilityHidden(true)
-                    }
-                    Text("El paramédico escanea el código y ve el perfil. Toca para agrandarlo.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                .padding(.vertical, 4)
-            }
-            .buttonStyle(.plain)
-
-            Toggle("Incluir contactos en el código", isOn: $includesContacts)
-        } footer: {
-            Text("El código funciona sin internet. Cualquier persona que lo escanee puede leerlo.")
-        }
-    }
-}

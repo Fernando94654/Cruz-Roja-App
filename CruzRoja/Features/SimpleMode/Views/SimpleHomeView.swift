@@ -8,7 +8,6 @@ struct SimpleHomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var profile: MedicalProfile?
     @State private var showsReport = false
-    @State private var showsQR = false
     @State private var confirmsExit = false
     @State private var taps = 0
 
@@ -36,11 +35,6 @@ struct SimpleHomeView: View {
         .sensoryFeedback(.impact(weight: .heavy), trigger: taps)
         .onAppear { profile = container.cachedMedicalProfile() }
         .fullScreenCover(isPresented: $showsReport) { reportScreen }
-        .fullScreenCover(isPresented: $showsQR) {
-            if let profile {
-                QRCodeView(name: profile.fullName, text: profile.qrText(includeContacts: true))
-            }
-        }
         .alert("¿Salir del modo sencillo?", isPresented: $confirmsExit) {
             Button("Cancelar", role: .cancel) {}
             Button("Salir") { isSimpleMode = false }
@@ -77,8 +71,6 @@ struct SimpleHomeView: View {
         switch action {
         case .report:
             showsReport = true
-        case .showMedicalQR:
-            showsQR = true
         case .call911, .callContact:
             if let url = action.phoneURL { openURL(url) }
         }

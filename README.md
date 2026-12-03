@@ -21,12 +21,12 @@ During an emergency, people are nervous. They don't know the exact address, they
 | Feature | What it solves | Owner |
 |---|---|---|
 | Emergency report | Type or dictate what happens. On-device AI fills the fields Cruz Roja asks for, and the operator gets the exact location by SMS. | Fernando Hernández |
-| Medical profile | Blood type, allergies and contacts travel with the report and are available to paramedics through a QR code. | Fernando Robles |
+| Medical profile | Blood type, allergies, conditions and medications travel with the emergency report, so paramedics know them before arriving. | Fernando Robles |
 | Guided first aid and Learn | Voice instructions step by step while the ambulance arrives, plus video lessons. | Luis Rosales |
 | Family circle | Shared location and an "¿Estás bien?" check after an alert. | Daniel González |
 | Community alerts | Official alerts for your area and neighbor reports that others confirm. | Juan Gastelum |
 
-**Accessibility:** *Modo sencillo* (Perfil → Accesibilidad) replaces the tabs with one screen of large, high-contrast buttons for older adults: report an emergency with a single tap, call 911, call an emergency contact, or show the medical QR. The SOS button also works with VoiceOver and Switch Control.
+**Accessibility:** *Modo sencillo* (Perfil → Accesibilidad) replaces the tabs with one screen of large, high-contrast buttons for older adults: report an emergency with a single tap, call 911, or call an emergency contact. The SOS button also works with VoiceOver and Switch Control.
 
 ## Quick start
 
@@ -66,7 +66,7 @@ The app uses SwiftUI with **MVVM**, organized by feature:
 - **Model.** Plain `Codable`, `Sendable` value types.
 - **Services.** Each is a protocol with an API and a Mock implementation, so the same screen runs against the real API, in previews and tests, or in demo mode.
 - **AppContainer.** The composition root: builds every service once (`.live` real, `.preview` mocks) and injects them into each ViewModel.
-- **Core.** Code shared by features: networking, offline copies, on-device AI checks, speech, location, phone numbers, session, design components, QR, demo mode and logging.
+- **Core.** Code shared by features: networking, offline copies, on-device AI checks, speech, location, phone numbers, session, design components, demo mode and logging.
 
 ![iOS folders](docs/architecture/png/05-folders-ios.png)
 

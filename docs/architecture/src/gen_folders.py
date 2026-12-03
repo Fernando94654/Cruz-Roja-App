@@ -10,7 +10,7 @@ IOS = ("CruzRoja/", "iOS app", [
         ("Location/", "GPS, directions", []),
         ("Design/", "theme, shared components", []),
         ("Session/ · Phone/ · Text/", "sign-in, phone numbers, strings", []),
-        ("QR/ · Demo/ · Logging/", "QR codes, demo mode, logs", []),
+        ("Demo/ · Logging/", "demo mode, logs", []),
     ]),
     ("Features/", "one folder per feature", [
         ("Emergency/", "SOS and AI report", [

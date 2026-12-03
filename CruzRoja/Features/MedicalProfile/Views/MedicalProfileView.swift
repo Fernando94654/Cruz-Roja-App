@@ -1,15 +1,13 @@
 import SwiftUI
 
-// Pestaña Perfil: mi perfil, mis familiares y el QR
+// Pestaña Perfil: mi perfil y mis familiares
 struct MedicalProfileView: View {
     let container: AppContainer
     @State private var viewModel: MedicalProfileViewModel
     @State private var dependents: DependentProfilesViewModel
-    @AppStorage("qrIncludesContacts") private var qrIncludesContacts = false
     @AppStorage(SimpleMode.storageKey) private var isSimpleMode = false
     @State private var showsLogin = DemoMode.isActive("login")
     @State private var isEditing = false
-    @State private var showsQR = false
     @State private var isAddingDependent = false
     @State private var confirmsSignOut = false
 
@@ -30,7 +28,7 @@ struct MedicalProfileView: View {
                 } header: {
                     Text("Accesibilidad")
                 } footer: {
-                    Text("Una sola pantalla con botones grandes para reportar una emergencia, llamar al 911 o a tus contactos y mostrar tu información médica.")
+                    Text("Una sola pantalla con botones grandes para reportar una emergencia, llamar al 911 o a tus contactos.")
                 }
                 if session.isSignedIn {
                     content
@@ -73,11 +71,6 @@ struct MedicalProfileView: View {
             }
             .sheet(isPresented: $isAddingDependent) {
                 EditDependentView(viewModel: dependents)
-            }
-            .fullScreenCover(isPresented: $showsQR) {
-                if let profile = viewModel.profile {
-                    QRCodeView(name: profile.fullName, text: profile.qrText(includeContacts: qrIncludesContacts))
-                }
             }
         }
     }
@@ -177,9 +170,6 @@ struct MedicalProfileView: View {
         }
 
         MedicalProfileDetailSections(profile: profile)
-        MedicalProfileQRSection(profile: profile, includesContacts: $qrIncludesContacts) {
-            showsQR = true
-        }
     }
 
     @ViewBuilder
