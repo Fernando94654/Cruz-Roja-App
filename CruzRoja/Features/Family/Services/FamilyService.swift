@@ -10,6 +10,9 @@ protocol FamilyServicing: Sendable {
     func respondToInvitation(id: UUID, accept: Bool) async throws -> Family
     func removeMember(id: UUID) async throws -> Family
     func setSharesLocation(_ shares: Bool) async throws -> Family
+    func setSharesMedicalProfile(_ shares: Bool) async throws -> Family
+    // nil when they haven't filled it in yet
+    func fetchMedicalProfile(memberID: UUID) async throws -> MedicalProfile?
 }
 
 // /family in backend/app/routers/family.py, the server knows who I am by the sign-in token
@@ -26,11 +29,14 @@ struct FamilyAPIService: FamilyServicing {
         let status: WellbeingAnswer
     }
 
+    // Only the switch that is set gets sent
     private struct SharingBody: Encodable {
-        let sharesLocation: Bool
+        var sharesLocation: Bool?
+        var sharesMedicalProfile: Bool?
 
         enum CodingKeys: String, CodingKey {
             case sharesLocation = "shares_location"
+            case sharesMedicalProfile = "shares_medical_profile"
         }
     }
 
@@ -65,6 +71,14 @@ struct FamilyAPIService: FamilyServicing {
 
     func setSharesLocation(_ shares: Bool) async throws -> Family {
         try await client.put(path("sharing"), body: SharingBody(sharesLocation: shares))
+    }
+
+    func setSharesMedicalProfile(_ shares: Bool) async throws -> Family {
+        try await client.put(path("sharing"), body: SharingBody(sharesMedicalProfile: shares))
+    }
+
+    func fetchMedicalProfile(memberID: UUID) async throws -> MedicalProfile? {
+        try await client.get(path("members/\(memberID.pathComponent)/medical-profile"), as: MedicalProfile.self)
     }
 
     private func path(_ rest: String = "") -> String {
@@ -140,5 +154,19 @@ actor MockFamilyService: FamilyServicing {
     func setSharesLocation(_ shares: Bool) async throws -> Family {
         family.sharesLocation = shares
         return family
+    }
+
+    func setSharesMedicalProfile(_ shares: Bool) async throws -> Family {
+        family.sharesMedicalProfile = shares
+        return family
+    }
+
+    func fetchMedicalProfile(memberID: UUID) async throws -> MedicalProfile? {
+        guard let member = family.members.first(where: { $0.id == memberID }), member.sharesMedicalProfile else {
+            throw APIError.server(status: 403, message: "No comparte su perfil médico")
+        }
+        var profile = MedicalProfile.sample
+        profile.fullName = member.name
+        return profile
     }
 }

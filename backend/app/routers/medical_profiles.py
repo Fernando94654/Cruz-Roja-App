@@ -1,22 +1,14 @@
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.deps import get_db
 from app.models import MedicalProfile, User
 from app.schemas.medical_profile import MedicalProfileIn, MedicalProfileOut
-from app.services.medical import apply_profile, profile_fields
+from app.services.medical import apply_profile, own_profile, profile_fields
 
 # Solo el usuario que inició sesión ve y cambia su propio perfil
 router = APIRouter(prefix="/me", tags=["Medical profile"])
-
-
-def own_profile(db: Session, user_id: uuid.UUID) -> MedicalProfile | None:
-    query = select(MedicalProfile).where(MedicalProfile.owner_id == user_id, MedicalProfile.relationship.is_(None))
-    return db.scalar(query)
 
 
 # GET: regresa el perfil médico del usuario que inició sesión

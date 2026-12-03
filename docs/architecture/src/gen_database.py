@@ -68,7 +68,7 @@ for table in sorted(Base.metadata.tables.values(), key=lambda t: list(MODULES).i
 
 # Columns worth showing besides the keys; the rest is summarized as "+ n more"
 KEY_COLUMNS = {
-    "users": ["email", "name", "shares_location"],
+    "users": ["email", "name", "phone", "shares_location", "shares_medical_profile"],
     "medical_profiles": ["relationship", "full_name", "blood_type", "allergies"],
     "emergency_contacts": ["name", "phone"],
     "emergency_reports": ["reason", "location", "share_token", "status"],
@@ -85,6 +85,16 @@ KEY_COLUMNS = {
     "lesson_completions": ["completed_at"],
     "kb_topics": ["title"],
     "kb_chunks": ["text", "embedding"],
+}
+
+
+# Column of each table, left to right; users sits at 0 so every other table hangs off it
+RANK = {
+    "guides": -3, "lessons": -2, "kb_topics": -2, "lesson_completions": -1, "kb_chunks": -1,
+    "emergency_contacts": -2, "medical_profiles": -1, "emergency_reports": -1, "user_locations": -1,
+    "users": 0,
+    "circle_members": 1, "circle_invitations": 1, "wellbeing_checks": 1, "community_reports": 1,
+    "circles": 2, "official_alerts": 2, "community_report_votes": 2,
 }
 
 
@@ -122,6 +132,10 @@ if __name__ == "__main__":
         out.append("")
     pks = {name: next(c for c, _, f in cols if "PK" in f.split()) for _, (_, tables) in M.items() for name, cols in tables}
     for child, fk, parent, one in FKS:
-        head = "cf-one" if one else "cf-many"
-        out.append(f"{parent}.{pks[parent]} <-> {child}.{fk}: {{class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: {head}}}")
+        many = "cf-one" if one else "cf-many"
+        # Each line is written left to right, so the layout keeps users in the middle
+        if RANK[parent] < RANK[child]:
+            out.append(f"{parent}.{pks[parent]} <-> {child}.{fk}: {{class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: {many}}}")
+        else:
+            out.append(f"{child}.{fk} <-> {parent}.{pks[parent]}: {{class: fk; source-arrowhead.shape: {many}; target-arrowhead.shape: cf-one-required}}")
     sys.stdout.write("\n".join(out) + "\n")

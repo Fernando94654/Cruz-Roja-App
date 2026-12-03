@@ -76,6 +76,19 @@ struct FamilyMemberView: View {
                 Text("Te avisamos aquí en cuanto conteste.")
             }
 
+            Section("Perfil médico") {
+                if member.sharesMedicalProfile {
+                    NavigationLink {
+                        FamilyMemberProfileView(member: member, viewModel: viewModel)
+                    } label: {
+                        Label("Ver perfil médico de \(member.firstName)", systemImage: "heart.text.square")
+                    }
+                } else {
+                    Label("\(member.firstName) no comparte su perfil médico", systemImage: "lock")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             if let phone = member.formattedPhone {
                 Section {
                     LabeledContent("Celular", value: phone)

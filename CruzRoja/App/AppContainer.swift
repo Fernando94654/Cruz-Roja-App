@@ -172,7 +172,7 @@ final class AppContainer {
 
     // People the user looks after, with their offline copy
     func makeDependentProfilesViewModel() -> DependentProfilesViewModel {
-        DependentProfilesViewModel(service: dependentProfilesService, cache: dependentProfilesCache)
+        DependentProfilesViewModel(service: dependentProfilesService, cache: dependentProfilesCache, family: familyService)
     }
 
     // Dependents saved on the phone (Perfil > Familiares), for the emergency report

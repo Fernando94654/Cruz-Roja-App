@@ -24,6 +24,7 @@ class MedicalProfile(Base):
     """A user's own medical profile (relationship is null) or one of someone they look after.
 
     Dependents are people who don't use the app (a parent, a child); only the owner sees and edits them.
+    Someone with an account keeps a single own profile and shares it with their family instead.
     """
 
     __tablename__ = "medical_profiles"
@@ -58,4 +59,6 @@ class EmergencyContact(Base):
     name: Mapped[str] = mapped_column(String(120))
     relationship: Mapped[str | None] = mapped_column(String(60))
     phone: Mapped[str] = mapped_column(String(20))
+    # Set when the phone belongs to someone in the owner's family; their account phone wins
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     position: Mapped[int] = mapped_column(default=0, server_default="0")

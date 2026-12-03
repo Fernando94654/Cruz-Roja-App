@@ -35,6 +35,7 @@ class MemberOut(BaseModel):
     status: MemberStatus
     updated_at: UtcDatetime
     shares_location: bool
+    shares_medical_profile: bool
     coordinate: CoordinateOut | None
 
 
@@ -64,6 +65,7 @@ class FamilyOut(BaseModel):
     received_invitations: list[InvitationOut]
     wellbeing_request: WellbeingRequestOut | None
     shares_location: bool
+    shares_medical_profile: bool
 
 
 class InvitationIn(BaseModel):
@@ -87,4 +89,7 @@ class AnswerIn(BaseModel):
 
 
 class SharingIn(BaseModel):
-    shares_location: bool
+    """Only the switches that are sent change."""
+
+    shares_location: bool | None = None
+    shares_medical_profile: bool | None = None

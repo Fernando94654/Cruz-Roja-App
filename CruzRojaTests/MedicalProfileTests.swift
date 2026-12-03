@@ -10,6 +10,7 @@ private struct OfflineDependentsService: DependentProfilesServicing {
     func createDependent(_ dependent: DependentProfile) async throws -> DependentProfile { throw APIError.offline }
     func updateDependent(_ dependent: DependentProfile) async throws -> DependentProfile { throw APIError.offline }
     func deleteDependent(id: UUID) async throws { throw APIError.offline }
+    func transferDependent(id: UUID, to memberID: UUID) async throws { throw APIError.offline }
 }
 
 // Guarda el resumen médico que se envía con cada reporte
@@ -48,6 +49,30 @@ struct MedicalProfileTests {
 
         #expect(await viewModel.save(grandma))
         #expect(viewModel.dependents.map(\.displayName) == ["Rosa Martínez (Abuela)"])
+    }
+
+    @Test("Pasar un familiar a su cuenta lo quita de la lista sin dejar copia")
+    func transfersDependentToTheirAccount() async throws {
+        let viewModel = DependentProfilesViewModel(service: MockDependentProfilesService(), cache: emptyCache(),
+                                                   family: MockFamilyService())
+        await viewModel.load()
+        await viewModel.loadFamilyMembers()
+        let grandma = try #require(viewModel.dependents.first)
+        let member = try #require(viewModel.familyMembers.first)
+
+        #expect(await viewModel.transfer(grandma, to: member))
+        #expect(viewModel.dependents.isEmpty)
+    }
+
+    @Test("Solo se ve el perfil médico de quien lo comparte")
+    func familyProfileNeedsSharing() async throws {
+        let viewModel = FamilyViewModel(service: MockFamilyService(), locationProvider: AppContainer.preview.locationProvider)
+        await viewModel.load()
+        let sharing = try #require(viewModel.family.members.first { $0.sharesMedicalProfile })
+        let notSharing = try #require(viewModel.family.members.first { !$0.sharesMedicalProfile })
+
+        #expect(try await viewModel.medicalProfile(of: sharing)?.fullName == sharing.name)
+        await #expect(throws: APIError.self) { try await viewModel.medicalProfile(of: notSharing) }
     }
 
     // TC-PM-06

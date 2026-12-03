@@ -22,6 +22,8 @@ from app.schemas.family import (
     WellbeingRequestOut,
 )
 from app.schemas.common import digits_only
+from app.schemas.medical_profile import MedicalProfileOut
+from app.services.medical import own_profile, profile_fields
 from app.utils import utcnow
 
 # The user always comes from the sign-in token, so nobody can act as someone else
@@ -121,6 +123,7 @@ def build_family(db: Session, me: User) -> FamilyOut:
             status=MEMBER_STATUS[check.status] if check else "unknown",
             updated_at=(check.answered_at or check.created_at) if check else membership.joined_at,
             shares_location=user.shares_location,
+            shares_medical_profile=user.shares_medical_profile,
             coordinate=locations.get(user_id) if user.shares_location else None,
         ))
 
@@ -159,6 +162,7 @@ def build_family(db: Session, me: User) -> FamilyOut:
         received_invitations=[invitation_out(i, from_name) for i, from_name in received],
         wellbeing_request=request,
         shares_location=me.shares_location,
+        shares_medical_profile=me.shares_medical_profile,
     )
 
 
@@ -301,9 +305,26 @@ def remove_member(
     return build_family(db, me)
 
 
+@router.get("/members/{member_id}/medical-profile", response_model=MedicalProfileOut)
+def read_member_profile(
+    member_id: uuid.UUID, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MedicalProfileOut:
+    member_rows(db, me, member_id)
+    member = db.get(User, member_id)
+    if not member.shares_medical_profile:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f"{member.name} no comparte su perfil médico")
+    profile = own_profile(db, member_id)
+    if profile is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"{member.name} aún no llena su perfil médico")
+    return MedicalProfileOut(user_id=member_id, **profile_fields(db, profile))
+
+
 @router.put("/sharing", response_model=FamilyOut)
 def set_sharing(data: SharingIn, me: User = Depends(get_current_user), db: Session = Depends(get_db)) -> FamilyOut:
     own_circle(db, me)
-    me.shares_location = data.shares_location
+    if data.shares_location is not None:
+        me.shares_location = data.shares_location
+    if data.shares_medical_profile is not None:
+        me.shares_medical_profile = data.shares_medical_profile
     db.commit()
     return build_family(db, me)

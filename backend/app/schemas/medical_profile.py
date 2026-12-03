@@ -21,6 +21,11 @@ class EmergencyContactSchema(BaseModel):
     phone: TenDigitPhone
 
 
+class EmergencyContactOut(EmergencyContactSchema):
+    # The contact's account when they are in the owner's family
+    user_id: uuid.UUID | None = None
+
+
 class MedicalProfileIn(BaseModel):
     full_name: Annotated[str, Field(min_length=1, max_length=120), non_blank("el nombre es obligatorio")]
     date_of_birth: date | None = None
@@ -53,6 +58,7 @@ class MedicalProfileIn(BaseModel):
 
 class MedicalProfileOut(MedicalProfileIn):
     user_id: uuid.UUID
+    contacts: list[EmergencyContactOut]
     updated_at: UtcDatetime
 
 
@@ -64,4 +70,11 @@ class DependentProfileIn(MedicalProfileIn):
 
 class DependentProfileOut(DependentProfileIn):
     id: uuid.UUID
+    contacts: list[EmergencyContactOut]
     updated_at: UtcDatetime
+
+
+class TransferIn(BaseModel):
+    """Family member who now has an account and takes over the profile."""
+
+    member_id: uuid.UUID
