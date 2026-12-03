@@ -4,6 +4,7 @@ struct LessonView: View {
     @State private var viewModel: LessonViewModel
     @State private var playerViewModel: LessonPlayerViewModel<YouTubePlayerController>
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showsQuiz = false
     let autoplay: Bool
 
     // Pairs the lesson with its YouTube player session
@@ -15,7 +16,7 @@ struct LessonView: View {
 
     private var lesson: Lesson { viewModel.lesson }
 
-    // Video, steps, completion button, read-aloud button and publisher
+    // Video, steps, completion and quiz buttons, read-aloud button and publisher
     var body: some View {
         let revision = playerViewModel.revision
         return ScrollView {
@@ -46,7 +47,7 @@ struct LessonView: View {
                     }
                     Link("Abrir en YouTube", destination: video.url)
                         .simultaneousGesture(TapGesture().onEnded {
-                            playerViewModel.openInYouTube()
+                            playerViewModel.pauseAll()
                         })
                 } else {
                     Label("Video no disponible", systemImage: "video.slash")
@@ -78,6 +79,18 @@ struct LessonView: View {
                     }
                 }
 
+                if viewModel.quiz != nil {
+                    Button {
+                        playerViewModel.pauseAll()
+                        showsQuiz = true
+                    } label: {
+                        Label("Ponte a prueba", systemImage: "checkmark.seal")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color.brandRed)
+                }
+
                 Button {
                     playerViewModel.toggleSpeech()
                 } label: {
@@ -97,9 +110,16 @@ struct LessonView: View {
             .padding()
         }
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsQuiz) {
+            if let quiz = viewModel.quiz {
+                QuizView(viewModel: quiz)
+            }
+        }
         .onAppear {
             playerViewModel.appear()
         }
+        // Writing the quiz takes a while, so it starts while the user watches the video
+        .task { await viewModel.quiz?.load() }
         .onDisappear {
             playerViewModel.disappear()
         }

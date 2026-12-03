@@ -26,6 +26,7 @@ final class AppContainer {
     private let knowledgeService: KnowledgeServicing
     private let knowledgeCache: KnowledgeCache
     private let knowledgeRetriever: KnowledgeRetriever
+    private let quizMaker: QuizMaking
 
     // Receives every service; defaults to mocks so previews and tests need no server
     init(
@@ -83,6 +84,7 @@ final class AppContainer {
         self.knowledgeService = knowledgeService
         self.knowledgeCache = knowledgeCache
         self.knowledgeRetriever = knowledgeRetriever
+        self.quizMaker = FoundationModelQuizMaker(cache: knowledgeCache)
     }
 
     static let live = DemoMode.offline ? offline : online
@@ -246,8 +248,8 @@ final class AppContainer {
         LearnViewModel(service: lessonsService, progress: lessonProgress, guides: guideCache.load())
     }
 
-    // One lesson, sharing the same progress as the list
+    // One lesson, sharing the same progress as the list, with its quiz
     func makeLessonViewModel(lesson: Lesson) -> LessonViewModel {
-        LessonViewModel(lesson: lesson, speech: speech, progress: lessonProgress)
+        LessonViewModel(lesson: lesson, speech: speech, progress: lessonProgress, quizMaker: quizMaker)
     }
 }
