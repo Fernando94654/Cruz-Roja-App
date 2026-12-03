@@ -118,25 +118,6 @@ extension MedicalProfile {
 }
 
 extension MedicalProfile {
-    // Texto que va dentro del código QR
-    func qrText(includeContacts: Bool) -> String {
-        var lines = ["CRUZ ROJA · PERFIL MÉDICO"]
-        lines.append("Nombre: \(fullName)")
-        if let age = age() {
-            lines.append("Edad: \(age) años")
-        }
-        lines.append("Sangre: \(bloodType.label)")
-        lines.append("Alergias: \(Self.text(for: allergies))")
-        lines.append("Padecimientos: \(Self.text(for: conditions))")
-        lines.append("Medicamentos: \(Self.text(for: medications))")
-        if includeContacts {
-            for c in contacts {
-                lines.append("Contacto: \(c.name) (\(c.relationship)) \(c.formattedPhone)")
-            }
-        }
-        return lines.joined(separator: "\n")
-    }
-
     var reportSummary: String {
         [
             "Sangre \(bloodType.label)",
