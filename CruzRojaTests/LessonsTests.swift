@@ -181,7 +181,7 @@ struct LessonsTests {
         player.scenePhaseChanged(isActive: false)
         #expect(!speech.isSpeaking && players.last!.pauses == 3)
         player.toggleSpeech()
-        player.openInYouTube()
+        player.pauseAll()
         #expect(!speech.isSpeaking && players.last!.pauses == 5)
 
         let oldPlayer = players.last!

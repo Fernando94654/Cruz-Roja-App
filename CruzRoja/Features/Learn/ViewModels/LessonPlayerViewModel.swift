@@ -83,8 +83,8 @@ final class LessonPlayerViewModel<Player: LessonVideoPlayback> {
         lesson.toggleSpeech()
     }
 
-    // Stops speech and video before handing off to YouTube
-    func openInYouTube() {
+    // Stops speech and video before leaving for YouTube or the quiz
+    func pauseAll() {
         lesson.stop()
         player.pause()
     }
