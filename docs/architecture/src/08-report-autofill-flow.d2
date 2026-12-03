@@ -2,7 +2,7 @@
 ...@style
 direction: right
 
-title: "Emergency report: on-device AI fills it, the operator gets a link" {class: title}
+title: "Emergency report: on-device AI fills it, then the app calls Cruz Roja" {class: title}
 
 person: "Person in an emergency" {class: person}
 
@@ -21,8 +21,8 @@ phone: "iPhone (everything here runs on the device)" {
 }
 
 save: "Web API\nsaves report + random link" {class: focus}
-operator: "Cruz Roja operator\nopens the link: report,\nmedical data, map" {class: person}
+operator: "Cruz Roja Monterrey\n81 1477 1477" {class: person}
 
 person -> phone.describe {class: flow}
 phone.review -> save: "POST /emergency-reports" {class: main}
-save -> operator: "SMS with link" {class: main}
+save -> operator: "dialer opens,\nperson taps Call" {class: main}

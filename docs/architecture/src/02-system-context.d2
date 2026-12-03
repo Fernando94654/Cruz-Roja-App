@@ -23,5 +23,5 @@ cloud: "Cloud" {
 
 caller -> phone.app: "reports, asks for help" {class: flow}
 phone.app -> cloud.api: "HTTPS · JSON · JWT" {class: main}
-phone.app -> operator: "SMS with the report link" {class: flow}
+phone.app -> operator: "phone call\n81 1477 1477" {class: flow}
 cloud.api -> operator: "report page /r/{token}\nin the browser" {class: flow}

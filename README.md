@@ -20,7 +20,7 @@ During an emergency, people are nervous. They don't know the exact address, they
 
 | Feature | What it solves | Owner |
 |---|---|---|
-| Emergency report | Type or dictate what happens. On-device AI fills the fields Cruz Roja asks for, and the operator gets the exact location by SMS. | Fernando Hernández |
+| Emergency report | Type or dictate what happens. On-device AI fills the fields Cruz Roja asks for, and the app opens a call to Cruz Roja Monterrey. | Fernando Hernández |
 | Medical profile | Blood type, allergies and contacts travel with the report and are available to paramedics through a QR code. | Fernando Robles |
 | Guided first aid and Learn | Voice instructions step by step while the ambulance arrives, plus video lessons. | Luis Rosales |
 | Family circle | Shared location and an "¿Estás bien?" check after an alert. | Daniel González |
@@ -52,7 +52,7 @@ Then open `CruzRoja.xcodeproj` in Xcode and run the app. Test account: `user@exa
 
 - **iPhone app.** Talks to the Web API over HTTPS with JSON and a Bearer JWT.
 - **On the device.** AI report filling (Apple Foundation Models, with keyword rules as fallback), dictation and voice guidance, GPS and maps, the CPR camera coach, the first-aid search (Core ML) and offline copies of guides and profiles. These keep working with little or no connectivity.
-- **Operator.** The app opens the SMS composer with a share link. The Cruz Roja operator opens it in any browser and sees a server-rendered page (`/r/{token}`) with the report, the medical summary and a map. No app or login needed.
+- **Cruz Roja.** After the report is stored, the app opens the dialer with Cruz Roja Monterrey (81 1477 1477) and the person taps Call. Each report also has a server-rendered page (`/r/{token}`) with the report, the medical summary and a map, viewable in any browser with no login.
 - **Backend.** FastAPI on Uvicorn, PostgreSQL with PostGIS. Medical data is encrypted.
 
 ### iOS app
@@ -116,7 +116,7 @@ PostgreSQL with PostGIS, 17 tables. `users` is the central entity and almost eve
 2. **Fill.** `FallbackReportExtractor` checks whether Apple Intelligence is available. If it is, `FoundationModelReportExtractor` fills a `@Generable ReportDraft` (`@Guide` limits each field to the valid options) and writes a summary, all on the iPhone. If not, `RuleBasedReportExtractor` fills the fields with Spanish keywords and the screen says why.
 3. **Locate.** `CoreLocationService` returns one GPS fix and its address.
 4. **Send.** `SummaryView` posts to `POST /emergency-reports`, attaching the medical profile when the report is for the user. The API stores it with a PostGIS point and returns a `share_url` with a random token.
-5. **Operator.** The app opens the SMS composer with the summary and the link; `GET /r/{token}` shows the report, medical profile and map.
+5. **Call.** The app opens the dialer with Cruz Roja Monterrey (`EmergencyNumbers.cruzRojaMonterrey`, 81 1477 1477); iOS asks to confirm and the person taps Call. The sent screen keeps a button to call again. `GET /r/{token}` shows the report, medical profile and map.
 6. **Ambulance.** `AmbulanceTracker` starts, and `AmbulanceStatusBar` shows the time left on the following screens.
 
 Design decisions: the AI runs on the device so the description never leaves the phone; keyword rules keep it working without Apple Intelligence; the SOS button needs a 3-second hold but also has an accessibility action, and *Modo sencillo* starts it with one tap. Code: `CruzRoja/Features/Emergency/`, `backend/app/routers/emergency_reports.py`.
@@ -205,7 +205,7 @@ Cruz-Roja-App/
 └── docker-compose.yml   local PostgreSQL + PostGIS
 ```
 
-- **Physical iPhone.** The simulator reaches `127.0.0.1`, a device doesn't: run `uvicorn app.main:app --host 0.0.0.0` and set `APIConfig.baseURL` to your Mac's LAN IP. Set `PUBLIC_BASE_URL` in `.env` to an address the operator's phone can reach, since it builds the SMS link.
+- **Physical iPhone.** The simulator reaches `127.0.0.1`, a device doesn't: run `uvicorn app.main:app --host 0.0.0.0` and set `APIConfig.baseURL` to your Mac's LAN IP. Set `PUBLIC_BASE_URL` in `.env` to the address that `/r/{token}` links should use.
 - **Database shell.** `docker compose exec db psql -U enlace_vital -d enlace_vital`.
 - **iOS tests.** Cmd + U in Xcode.
 - **Backend tests.** They need a separate local database whose name ends in `_test`; the fixture creates it, runs the migrations, rolls back each test and drops it:
