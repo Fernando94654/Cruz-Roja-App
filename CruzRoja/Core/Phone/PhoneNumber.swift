@@ -29,6 +29,6 @@ enum EmergencyNumbers {
     // Línea de la Vida, free and open 24 hours in Mexico
     static let crisisLine = "8009112000"
     static let crisisLineLabel = "800 911 2000"
-    // Cruz Roja operator number that receives the SMS; demo value
-    static let operatorSMS = "8112345678"
+    // Cruz Roja Monterrey, Nuevo León: 24 h ambulance line, dialed after sending a report
+    static let cruzRojaMonterrey = "8114771477"
 }
