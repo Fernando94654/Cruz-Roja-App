@@ -166,8 +166,8 @@ wellbeing_checks.alert_id <-> official_alerts.id: {class: fk; source-arrowhead.s
 users.id <-> community_reports.user_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
 community_reports.id <-> community_report_votes.report_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
 users.id <-> community_report_votes.user_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
-guides.id <-> lessons.guide_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
+lessons.guide_id <-> guides.id: {class: fk; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 lesson_completions.user_id <-> users.id: {class: fk; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 lessons.id <-> lesson_completions.lesson_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
-guides.id <-> kb_topics.guide_id: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
-kb_topics.id <-> kb_chunks.topic: {class: fk; source-arrowhead.shape: cf-one-required; target-arrowhead.shape: cf-many}
+kb_topics.guide_id <-> guides.id: {class: fk; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+kb_chunks.topic <-> kb_topics.id: {class: fk; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}

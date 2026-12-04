@@ -90,8 +90,8 @@ KEY_COLUMNS = {
 
 # Column of each table, left to right; users sits at 0 so every other table hangs off it
 RANK = {
-    "guides": -3, "lessons": -2, "kb_topics": -2, "lesson_completions": -1, "kb_chunks": -1,
-    "emergency_contacts": -2, "medical_profiles": -1, "emergency_reports": -1, "user_locations": -1,
+    "kb_chunks": -3, "kb_topics": -2, "lessons": -2, "emergency_contacts": -2,
+    "guides": -1, "lesson_completions": -1, "medical_profiles": -1, "emergency_reports": -1, "user_locations": -1,
     "users": 0,
     "circle_members": 1, "circle_invitations": 1, "wellbeing_checks": 1, "community_reports": 1,
     "circles": 2, "official_alerts": 2, "community_report_votes": 2,
