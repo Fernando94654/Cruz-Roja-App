@@ -127,6 +127,16 @@ struct APIClient: Sendable {
         return nil
     }
 
+    // POST with a JSON body and no response body (204)
+    func post<Body: Encodable>(_ path: String, body: Body) async throws {
+        var request = URLRequest(url: baseURL.appending(path: path), timeoutInterval: APIConfig.timeout)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        let (data, response) = try await send(request)
+        try verify(response, data)
+    }
+
     // DELETE without a response body (204)
     func delete(_ path: String) async throws {
         var request = URLRequest(url: baseURL.appending(path: path), timeoutInterval: APIConfig.timeout)

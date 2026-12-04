@@ -167,6 +167,17 @@ struct FamilyView: View {
                      ? "Tu familia puede ver dónde estás."
                      : "Tu familia no ve dónde estás. Si reportas una emergencia, sí se comparte.")
             }
+
+            Section {
+                Toggle("Compartir mi perfil médico", isOn: Binding(
+                    get: { family.sharesMedicalProfile },
+                    set: { value in Task { await viewModel.setSharesMedicalProfile(value) } }
+                ))
+            } footer: {
+                Text(family.sharesMedicalProfile
+                     ? "Tu familia puede ver tu tipo de sangre, alergias, medicamentos y contactos, sin hacer otra copia."
+                     : "Tu familia no ve tu perfil médico.")
+            }
         }
         .disabled(viewModel.isBusy)
         .refreshable { await viewModel.load() }

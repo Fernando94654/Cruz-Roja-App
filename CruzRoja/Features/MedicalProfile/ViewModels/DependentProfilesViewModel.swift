@@ -15,14 +15,19 @@ final class DependentProfilesViewModel {
     private(set) var state: State = .loading
     private(set) var isShowingCachedCopy = false
     private(set) var isSaving = false
+    // Family members with an account, who can take over a dependent's profile
+    private(set) var familyMembers: [FamilyMember] = []
     var errorMessage: String?
 
     private let service: DependentProfilesServicing
     private let cache: DependentProfilesCache
+    private let family: FamilyServicing?
 
-    init(service: DependentProfilesServicing, cache: DependentProfilesCache = DependentProfilesCache()) {
+    init(service: DependentProfilesServicing, cache: DependentProfilesCache = DependentProfilesCache(),
+         family: FamilyServicing? = nil) {
         self.service = service
         self.cache = cache
+        self.family = family
     }
 
     var canAddMore: Bool {
@@ -97,6 +102,24 @@ final class DependentProfilesViewModel {
     func delete(_ dependent: DependentProfile) async -> Bool {
         do {
             try await service.deleteDependent(id: dependent.id)
+            dependents.removeAll { $0.id == dependent.id }
+            cache.save(dependents)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func loadFamilyMembers() async {
+        familyMembers = (try? await family?.fetchFamily().members) ?? []
+    }
+
+    // Hands the profile to the relative's own account; it leaves this list, no copy stays
+    @discardableResult
+    func transfer(_ dependent: DependentProfile, to member: FamilyMember) async -> Bool {
+        do {
+            try await service.transferDependent(id: dependent.id, to: member.id)
             dependents.removeAll { $0.id == dependent.id }
             cache.save(dependents)
             return true

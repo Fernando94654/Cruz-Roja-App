@@ -6,6 +6,8 @@ protocol DependentProfilesServicing: Sendable {
     func createDependent(_ dependent: DependentProfile) async throws -> DependentProfile
     func updateDependent(_ dependent: DependentProfile) async throws -> DependentProfile
     func deleteDependent(id: UUID) async throws
+    // The relative now uses the app: the same profile becomes theirs
+    func transferDependent(id: UUID, to memberID: UUID) async throws
 }
 
 // Versión real: se conecta al API
@@ -26,6 +28,18 @@ struct DependentProfilesAPIService: DependentProfilesServicing {
 
     func deleteDependent(id: UUID) async throws {
         try await client.delete(path(id))
+    }
+
+    private struct TransferBody: Encodable {
+        let memberID: UUID
+
+        enum CodingKeys: String, CodingKey {
+            case memberID = "member_id"
+        }
+    }
+
+    func transferDependent(id: UUID, to memberID: UUID) async throws {
+        try await client.post("\(path(id))/transfer", body: TransferBody(memberID: memberID))
     }
 
     // El servidor sabe de quién son los familiares por el inicio de sesión
@@ -66,6 +80,10 @@ actor MockDependentProfilesService: DependentProfilesServicing {
     }
 
     func deleteDependent(id: UUID) async throws {
+        dependents.removeAll { $0.id == id }
+    }
+
+    func transferDependent(id: UUID, to memberID: UUID) async throws {
         dependents.removeAll { $0.id == id }
     }
 }

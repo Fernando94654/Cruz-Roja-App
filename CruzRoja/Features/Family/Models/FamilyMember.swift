@@ -21,12 +21,14 @@ struct FamilyMember: Identifiable, Hashable, Codable, Sendable {
     var status: MemberStatus
     var updatedAt: Date
     var sharesLocation: Bool
+    var sharesMedicalProfile = false
     var coordinate: Coordinate?
 
     enum CodingKeys: String, CodingKey {
         case id, name, relationship, phone, status, coordinate
         case updatedAt = "updated_at"
         case sharesLocation = "shares_location"
+        case sharesMedicalProfile = "shares_medical_profile"
     }
 }
 
@@ -69,6 +71,7 @@ struct Family: Codable, Hashable, Sendable {
     var receivedInvitations: [FamilyInvitation] = []
     var wellbeingRequest: WellbeingRequest?
     var sharesLocation = true
+    var sharesMedicalProfile = false
 
     enum CodingKeys: String, CodingKey {
         case members
@@ -76,6 +79,7 @@ struct Family: Codable, Hashable, Sendable {
         case receivedInvitations = "received_invitations"
         case wellbeingRequest = "wellbeing_request"
         case sharesLocation = "shares_location"
+        case sharesMedicalProfile = "shares_medical_profile"
     }
 }
 
@@ -94,6 +98,7 @@ extension Family {
                              coordinate: Coordinate(latitude: 25.6600, longitude: -100.3000)),
                 FamilyMember(id: UUID(), name: "Jorge López", relationship: "Pareja", phone: "8110000003",
                              status: .ok, updatedAt: now.addingTimeInterval(-3600), sharesLocation: true,
+                             sharesMedicalProfile: true,
                              coordinate: Coordinate(latitude: 25.6450, longitude: -100.2800)),
                 FamilyMember(id: UUID(), name: "Lucía López", relationship: "Hermana", phone: "8110000004",
                              status: .waiting, updatedAt: now.addingTimeInterval(-1800), sharesLocation: false),

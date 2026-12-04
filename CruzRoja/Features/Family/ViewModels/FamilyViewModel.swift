@@ -124,6 +124,15 @@ final class FamilyViewModel {
         await perform { try await $0.setSharesLocation(shares) }
     }
 
+    func setSharesMedicalProfile(_ shares: Bool) async {
+        await perform { try await $0.setSharesMedicalProfile(shares) }
+    }
+
+    // The profile a family member shares with me, nil if they haven't filled it in
+    func medicalProfile(of member: FamilyMember) async throws -> MedicalProfile? {
+        try await service.fetchMedicalProfile(memberID: member.id)
+    }
+
     // MARK: - Invitations
 
     // nil when the form is fine, otherwise what to tell the user

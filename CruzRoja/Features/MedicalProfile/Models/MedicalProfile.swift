@@ -23,9 +23,12 @@ struct EmergencyContact: Codable, Identifiable, Equatable, Hashable, Sendable {
     var name: String
     var relationship: String
     var phone: String
+    // The contact's account when they are in the owner's family; set by the server
+    var userID: UUID?
 
     enum CodingKeys: String, CodingKey {
         case name, relationship, phone
+        case userID = "user_id"
     }
 
     var formattedPhone: String {

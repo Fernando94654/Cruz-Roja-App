@@ -44,7 +44,7 @@ struct MedicalProfileDetailSections: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(contact.name)
-                        Text(contact.relationship)
+                        Text(contact.userID == nil ? contact.relationship : "\(contact.relationship) · Usa la app")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

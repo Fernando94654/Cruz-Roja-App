@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.deps import get_db
 from app.models import MedicalProfile, User
-from app.schemas.medical_profile import DependentProfileIn, DependentProfileOut
-from app.services.medical import apply_profile, profile_fields
+from app.schemas.medical_profile import DependentProfileIn, DependentProfileOut, TransferIn
+from app.services.medical import apply_profile, in_family, own_profile, profile_fields, relink_contacts
 
 router = APIRouter(prefix="/me", tags=["Dependent profiles"])
 
@@ -84,5 +84,27 @@ def delete_dependent(
     dependent_id: uuid.UUID, me: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> Response:
     db.delete(get_dependent(db, me.id, dependent_id))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# The relative now uses the app: the same profile becomes theirs, no copy is made
+@router.post("/dependents/{dependent_id}/transfer", status_code=status.HTTP_204_NO_CONTENT)
+def transfer_dependent(
+    dependent_id: uuid.UUID, data: TransferIn, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Response:
+    dependent = get_dependent(db, me.id, dependent_id)
+    if not in_family(db, me.id, data.member_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Esa persona no está en tu familia")
+    if own_profile(db, data.member_id) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Esa persona ya tiene su propio perfil médico")
+
+    member = db.get(User, data.member_id)
+    dependent.owner_id = member.id
+    dependent.relationship = None
+    # Shared so whoever filled it keeps seeing it; the new owner can turn it off
+    member.shares_medical_profile = True
+    db.flush()
+    relink_contacts(db, dependent)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

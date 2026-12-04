@@ -19,5 +19,7 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(String(20))
     # One switch for every circle the user is in
     shares_location: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Lets everyone in the user's circles read their medical profile
+    shares_medical_profile: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = timestamp_now()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

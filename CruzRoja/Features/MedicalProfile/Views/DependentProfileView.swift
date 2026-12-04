@@ -86,6 +86,7 @@ struct DependentProfileView: View {
     @State private var isEditing = false
     @State private var showsQR = false
     @State private var confirmsDelete = false
+    @State private var choosesAccount = false
 
     var body: some View {
         Group {
@@ -94,6 +95,15 @@ struct DependentProfileView: View {
                     MedicalProfileDetailSections(profile: dependent.profile, relationship: dependent.relationship)
                     MedicalProfileQRSection(profile: dependent.profile, includesContacts: $qrIncludesContacts) {
                         showsQR = true
+                    }
+                    if !viewModel.familyMembers.isEmpty {
+                        Section {
+                            Button("Pasar a su cuenta", systemImage: "person.crop.circle.badge.checkmark") {
+                                choosesAccount = true
+                            }
+                        } footer: {
+                            Text("Si ya usa la app y está en tu familia, el perfil pasa a ser suyo. Lo sigues viendo en Familia, sin copias.")
+                        }
                     }
                     Section {
                         Button("Eliminar familiar", role: .destructive) { confirmsDelete = true }
@@ -124,11 +134,24 @@ struct DependentProfileView: View {
                 } message: {
                     Text("Se borrarán sus datos médicos y contactos.")
                 }
+                .confirmationDialog("¿Quién es \(dependent.fullName) en tu familia?", isPresented: $choosesAccount,
+                                    titleVisibility: .visible) {
+                    ForEach(viewModel.familyMembers) { member in
+                        Button(member.name) {
+                            Task {
+                                if await viewModel.transfer(dependent, to: member) { dismiss() }
+                            }
+                        }
+                    }
+                } message: {
+                    Text("Solo si esa persona aún no llena su propio perfil.")
+                }
             } else {
                 ContentUnavailableView("Familiar no encontrado", systemImage: "person.crop.circle.badge.questionmark")
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .task { await viewModel.loadFamilyMembers() }
         .errorAlert("Algo salió mal", message: viewModel.errorMessage, isEnabled: !isEditing) { viewModel.errorMessage = nil }
     }
 
