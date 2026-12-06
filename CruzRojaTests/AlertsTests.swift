@@ -354,3 +354,118 @@ struct AlertsSummaryTests {
         #expect(RuleBasedAlertsSummarizer.text(for: snapshot([], reports)).hasSuffix("Aléjate del humo y llama al 911 si ves fuego."))
     }
 }
+
+// MARK: - US-29: Ver alertas y reportes en un mapa
+
+// Servicio con una alerta y un reporte sin ubicacion (como un servidor viejo), para probar que no rompen el mapa
+private actor MissingLocationService: AlertsServicing {
+    static let alertWithoutLocation = OfficialAlert(source: "SMN", title: "Aviso sin zona", areaName: "",
+                                                    issuedAt: Date(), severity: .moderate)
+    static let reportWithoutLocation = CommunityReport(category: .accident, title: "Choque sin ubicación",
+                                                       confirmations: 0, expiresAt: Date().addingTimeInterval(3600))
+    func fetchOfficialAlerts() async throws -> [OfficialAlert] { OfficialAlert.samples() + [Self.alertWithoutLocation] }
+    func fetchCommunityReports() async throws -> [CommunityReport] {
+        CommunityReport.samples() + [Self.reportWithoutLocation]
+    }
+    func confirm(reportID: UUID) async throws -> CommunityReport { throw APIError.offline }
+    func unconfirm(reportID: UUID) async throws -> CommunityReport { throw APIError.offline }
+    func flag(reportID: UUID) async throws -> CommunityReport { throw APIError.offline }
+    func unflag(reportID: UUID) async throws -> CommunityReport { throw APIError.offline }
+    func publish(category: CommunityReportCategory, title: String) async throws -> CommunityReport {
+        throw APIError.offline
+    }
+}
+
+@MainActor
+struct AlertsMapTests {
+    private func loadedViewModel(_ service: AlertsServicing = MockAlertsService()) async -> AlertsViewModel {
+        let viewModel = AlertsViewModel(service: service)
+        await viewModel.load()
+        return viewModel
+    }
+
+    @Test("La pantalla empieza en la lista y sin ningun pin seleccionado")
+    func startsInListMode() {
+        let viewModel = AlertsViewModel(service: MockAlertsService())
+        #expect(viewModel.displayMode == .list)
+        #expect(viewModel.selectedPin == nil)
+    }
+
+    @Test("El mapa tiene un pin por cada alerta oficial y cada reporte vigente con ubicacion")
+    func pinsForAlertsAndReports() async {
+        let viewModel = await loadedViewModel()
+        #expect(viewModel.mapPins.count == 6)
+        #expect(viewModel.mapPins.allSatisfy { $0.location != nil })
+        #expect(viewModel.itemsWithoutLocation == 0)
+    }
+
+    @Test("Lo que no tiene ubicacion no se pone en el mapa y se cuenta para avisar")
+    func itemsWithoutLocationAreCounted() async {
+        let viewModel = await loadedViewModel(MissingLocationService())
+        #expect(viewModel.mapPins.count == 6)
+        #expect(viewModel.itemsWithoutLocation == 2)
+        #expect(!viewModel.mapPins.contains { $0.id == MissingLocationService.reportWithoutLocation.id })
+    }
+
+    @Test("El filtro de categoria tambien se aplica a los pines de reportes")
+    func categoryFilterAppliesToMap() async {
+        let viewModel = await loadedViewModel()
+        viewModel.selectedCategory = .flood
+        let reportPins = viewModel.mapPins.filter {
+            if case .report = $0.kind { return true } else { return false }
+        }
+        #expect(reportPins.count == 1)
+        #expect(reportPins.first?.icon == CommunityReportCategory.flood.icon)
+        // Las alertas oficiales no dependen del filtro de reportes
+        #expect(viewModel.mapPins.count == 4)
+    }
+
+    @Test("Los reportes expirados no aparecen en el mapa")
+    func expiredReportsAreNotPinned() async {
+        let viewModel = await loadedViewModel(ExpiredReportService())
+        #expect(!viewModel.mapPins.contains { $0.id == ExpiredReportService.expired.id })
+    }
+
+    @Test("Al tocar un pin se ve su detalle; si el reporte se oculta por marcas de falso, el detalle desaparece")
+    func selectedPinFollowsVisibleReports() async throws {
+        let viewModel = await loadedViewModel()
+        // El arbol caido ya tiene 2 marcas de falso; con la tercera se oculta
+        let arbol = try #require(viewModel.reports.first { $0.category == .fallenTree })
+        viewModel.selectedPinID = arbol.id
+        #expect(viewModel.selectedPin?.title == arbol.title)
+
+        await viewModel.toggleFalseFlag(arbol)
+        #expect(viewModel.selectedPin == nil)
+        #expect(!viewModel.mapPins.contains { $0.id == arbol.id })
+    }
+
+    @Test("Confirmar desde el detalle del mapa actualiza el pin")
+    func confirmFromMapUpdatesPin() async throws {
+        let viewModel = await loadedViewModel()
+        let semaforo = try #require(viewModel.reports.first { $0.category == .trafficLight })
+        viewModel.selectedPinID = semaforo.id
+
+        await viewModel.toggleConfirmation(semaforo)
+        guard case .report(let updated) = try #require(viewModel.selectedPin).kind else {
+            Issue.record("El pin seleccionado deberia ser un reporte")
+            return
+        }
+        #expect(updated.confirmedByMe && updated.isConfirmed)
+    }
+
+    @Test("Un reporte publicado en modo demo aparece en el mapa")
+    func newReportAppearsOnMap() async {
+        let viewModel = await loadedViewModel()
+        let published = await viewModel.publish(category: .fire, title: "Humo en el parque")
+        #expect(published)
+        #expect(viewModel.mapPins.contains { $0.title == "Humo en el parque" })
+    }
+
+    @Test("Coordenada opcional: sin latitud o longitud regresa nil")
+    func optionalCoordinate() {
+        #expect(Coordinate(latitude: nil, longitude: -100.3) == nil)
+        #expect(Coordinate(latitude: 25.7, longitude: nil) == nil)
+        let both: Double? = 25.7
+        #expect(Coordinate(latitude: both, longitude: -100.3)?.latitude == 25.7)
+    }
+}

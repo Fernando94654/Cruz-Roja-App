@@ -48,9 +48,12 @@ struct AlertsAPIService: AlertsServicing {
         let areaName: String?
         let severity: String
         let startsAt: Date
+        // Opcionales: un servidor anterior al mapa no los manda y la alerta solo sale en la lista
+        let latitude: Double?
+        let longitude: Double?
 
         enum CodingKeys: String, CodingKey {
-            case id, source, title, description, severity
+            case id, source, title, description, severity, latitude, longitude
             case areaName = "area_name"
             case startsAt = "starts_at"
         }
@@ -58,7 +61,8 @@ struct AlertsAPIService: AlertsServicing {
         var alert: OfficialAlert {
             OfficialAlert(id: id, source: source, title: title, message: description,
                           areaName: areaName ?? "", issuedAt: startsAt,
-                          severity: AlertSeverity(rawValue: severity) ?? .info)
+                          severity: AlertSeverity(rawValue: severity) ?? .info,
+                          location: Coordinate(latitude: latitude, longitude: longitude))
         }
     }
 
@@ -72,9 +76,11 @@ struct AlertsAPIService: AlertsServicing {
         let flaggedByMe: Bool
         let isMine: Bool
         let expiresAt: Date
+        let latitude: Double?
+        let longitude: Double?
 
         enum CodingKeys: String, CodingKey {
-            case id, type, title, confirmations, flags
+            case id, type, title, confirmations, flags, latitude, longitude
             case confirmedByMe = "confirmed_by_me"
             case flaggedByMe = "flagged_by_me"
             case isMine = "is_mine"
@@ -84,7 +90,8 @@ struct AlertsAPIService: AlertsServicing {
         var report: CommunityReport {
             CommunityReport(id: id, category: CommunityReportCategory(rawValue: type) ?? .other, title: title,
                             confirmations: confirmations, confirmedByMe: confirmedByMe, expiresAt: expiresAt,
-                            flags: flags, flaggedByMe: flaggedByMe, isMine: isMine)
+                            flags: flags, flaggedByMe: flaggedByMe, isMine: isMine,
+                            location: Coordinate(latitude: latitude, longitude: longitude))
         }
     }
 
@@ -188,7 +195,8 @@ actor MockAlertsService: AlertsServicing {
 
     func publish(category: CommunityReportCategory, title: String) async throws -> CommunityReport {
         let report = CommunityReport(category: category, title: title, confirmations: 0,
-                                     expiresAt: Date().addingTimeInterval(Self.reportLifetime), isMine: true)
+                                     expiresAt: Date().addingTimeInterval(Self.reportLifetime), isMine: true,
+                                     location: .monterrey)
         reports.insert(report, at: 0)
         return report
     }

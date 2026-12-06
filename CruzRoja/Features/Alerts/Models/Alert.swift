@@ -35,6 +35,8 @@ struct OfficialAlert: Identifiable, Hashable, Sendable {
     var issuedAt: Date
     var severity: AlertSeverity = .info
     var icon = "exclamationmark.triangle.fill"
+    // Centro de la zona de la alerta para el mapa; nil si el servidor no la manda
+    var location: Coordinate?
 }
 
 // Los rawValue coinciden con los tipos de reporte definidos en el backend
@@ -62,6 +64,20 @@ enum CommunityReportCategory: String, CaseIterable, Identifiable, Hashable, Send
         case .other: "Otro"
         }
     }
+
+    // Icono del pin en el mapa
+    var icon: String {
+        switch self {
+        case .flood: "drop.fill"
+        case .blockedStreet: "xmark.octagon.fill"
+        case .fallenTree: "tree.fill"
+        case .powerOutage: "bolt.slash.fill"
+        case .fire: "flame.fill"
+        case .trafficLight: "lightbulb.slash.fill"
+        case .accident: "car.fill"
+        case .other: "exclamationmark.circle.fill"
+        }
+    }
 }
 
 struct CommunityReport: Identifiable, Hashable, Sendable {
@@ -74,6 +90,8 @@ struct CommunityReport: Identifiable, Hashable, Sendable {
     var flags = 0
     var flaggedByMe = false
     var isMine = false
+    // Donde se publico (redondeado a ~100 m por el servidor); nil si no hay ubicacion
+    var location: Coordinate?
 
     static let confirmationThreshold = 3
     static let flagThreshold = 3
@@ -110,19 +128,22 @@ extension OfficialAlert {
                           areaName: "Monterrey",
                           issuedAt: now.addingTimeInterval(-20 * 60),
                           severity: .high,
-                          icon: "cloud.heavyrain.fill"),
+                          icon: "cloud.heavyrain.fill",
+                          location: Coordinate(latitude: 25.6866, longitude: -100.3161)),
             OfficialAlert(source: "SMN",
                           title: "Lluvias intensas en el área metropolitana",
                           areaName: "San Nicolás",
                           issuedAt: now.addingTimeInterval(-2 * 3600),
                           severity: .moderate,
-                          icon: "cloud.heavyrain.fill"),
+                          icon: "cloud.heavyrain.fill",
+                          location: Coordinate(latitude: 25.7445, longitude: -100.2985)),
             OfficialAlert(source: "SMN",
                           title: "Tormenta eléctrica",
                           areaName: "Apodaca",
                           issuedAt: now.addingTimeInterval(-45 * 60),
                           severity: .extreme,
-                          icon: "cloud.bolt.rain.fill"),
+                          icon: "cloud.bolt.rain.fill",
+                          location: Coordinate(latitude: 25.7810, longitude: -100.1880)),
         ]
     }
 }
@@ -131,11 +152,14 @@ extension CommunityReport {
     static func samples(now: Date = Date()) -> [CommunityReport] {
         [
             CommunityReport(category: .flood, title: "Calle inundada a 400 m",
-                            confirmations: 6, expiresAt: now.addingTimeInterval(3 * 3600)),
+                            confirmations: 6, expiresAt: now.addingTimeInterval(3 * 3600),
+                            location: Coordinate(latitude: 25.655, longitude: -100.293)),
             CommunityReport(category: .trafficLight, title: "Semáforo apagado en el cruce",
-                            confirmations: 2, expiresAt: now.addingTimeInterval(2 * 3600)),
+                            confirmations: 2, expiresAt: now.addingTimeInterval(2 * 3600),
+                            location: Coordinate(latitude: 25.648, longitude: -100.282)),
             CommunityReport(category: .fallenTree, title: "Árbol bloqueando un carril",
-                            confirmations: 1, expiresAt: now.addingTimeInterval(2 * 3600), flags: 2),
+                            confirmations: 1, expiresAt: now.addingTimeInterval(2 * 3600), flags: 2,
+                            location: Coordinate(latitude: 25.660, longitude: -100.300)),
         ]
     }
 }

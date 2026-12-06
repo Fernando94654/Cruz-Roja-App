@@ -9,6 +9,59 @@ enum OfficialAlertScope: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
+// Como se muestran las alertas: en la lista o en el mapa (US-29)
+enum AlertsDisplayMode: String, CaseIterable, Identifiable {
+    case list = "Lista"
+    case map = "Mapa"
+
+    var id: Self { self }
+
+    var icon: String {
+        switch self {
+        case .list: "list.bullet"
+        case .map: "map"
+        }
+    }
+}
+
+// Un pin del mapa: puede ser una alerta oficial o un reporte de vecinos
+struct AlertMapPin: Identifiable, Hashable {
+    enum Kind: Hashable {
+        case official(OfficialAlert)
+        case report(CommunityReport)
+    }
+
+    let kind: Kind
+
+    var id: UUID {
+        switch kind {
+        case .official(let alert): alert.id
+        case .report(let report): report.id
+        }
+    }
+
+    var title: String {
+        switch kind {
+        case .official(let alert): alert.title
+        case .report(let report): report.title
+        }
+    }
+
+    var icon: String {
+        switch kind {
+        case .official(let alert): alert.icon
+        case .report(let report): report.category.icon
+        }
+    }
+
+    var location: Coordinate? {
+        switch kind {
+        case .official(let alert): alert.location
+        case .report(let report): report.location
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class AlertsViewModel {
@@ -22,6 +75,10 @@ final class AlertsViewModel {
     private(set) var hasLoaded = false
     var selectedCategory: CommunityReportCategory?
     private(set) var officialScope: OfficialAlertScope = .myArea
+    // La pantalla empieza en la lista; el usuario puede cambiar al mapa
+    var displayMode: AlertsDisplayMode = .list
+    // Pin que el usuario toco en el mapa; su detalle se muestra abajo
+    var selectedPinID: UUID?
 
     // Resumen con IA de lo que hay en pantalla; nil mientras no se genera
     private(set) var summary: AlertsSummary?
@@ -56,6 +113,24 @@ final class AlertsViewModel {
     var filteredReports: [CommunityReport] {
         guard let selectedCategory else { return activeReports }
         return activeReports.filter { $0.category == selectedCategory }
+    }
+
+    // Pines del mapa: las alertas oficiales y los reportes que se ven en la lista (mismo filtro de categoria)
+    // Las que no tienen ubicacion no se pueden poner en el mapa y se cuentan en itemsWithoutLocation
+    var mapPins: [AlertMapPin] {
+        let all = officialAlerts.map { AlertMapPin(kind: .official($0)) }
+            + filteredReports.map { AlertMapPin(kind: .report($0)) }
+        return all.filter { $0.location != nil }
+    }
+
+    // Cuantas alertas y reportes visibles no tienen ubicacion, para avisarlo en el mapa
+    var itemsWithoutLocation: Int {
+        officialAlerts.count + filteredReports.count - mapPins.count
+    }
+
+    // Pin seleccionado; si ya no esta visible (expiro, se filtro o se oculto) regresa nil
+    var selectedPin: AlertMapPin? {
+        mapPins.first { $0.id == selectedPinID }
     }
 
     // Carga alertas y reportes por separado: si una peticion falla, la otra se muestra de todos modos
