@@ -17,6 +17,9 @@ class OfficialAlertOut(BaseModel):
     area_name: str | None
     severity: Severity
     starts_at: UtcDatetime
+    # Centro de la zona de la alerta, para ponerla como pin en el mapa de la app
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 # Datos que envia la app al publicar un reporte, con validacion del titulo y las coordenadas
@@ -39,3 +42,6 @@ class CommunityReportOut(BaseModel):
     flagged_by_me: bool
     is_mine: bool
     expires_at: UtcDatetime
+    # Donde se publico el reporte, para ponerlo como pin en el mapa de la app
+    latitude: float | None = None
+    longitude: float | None = None

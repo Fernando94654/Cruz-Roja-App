@@ -11,6 +11,9 @@ DELETE /alerts/reports/{report_id}/confirm  Elimina la confirmacion del usuario
 POST   /alerts/reports/{report_id}/flag     Marca un reporte como falso
 DELETE /alerts/reports/{report_id}/flag     Elimina la marca de falso del usuario
 
+Cada alerta y reporte incluye latitude y longitude para mostrarlos en el mapa de la app:
+en los reportes es el punto donde se publico y en las alertas el centro de su zona.
+
 Cada usuario tiene un solo voto por reporte: confirmar elimina su marca de falso y viceversa.
 Las alertas oficiales solo las registra el sistema y nunca se expone quien publico un reporte.
 """
@@ -20,7 +23,8 @@ from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, status
-from sqlalchemy import delete, func, or_, select
+from geoalchemy2 import Geometry
+from sqlalchemy import cast, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -39,6 +43,9 @@ REPORT_HOURS = 4
 FLAG_LIMIT = 3
 # Distancia maxima a la que se muestran los reportes de vecinos
 REPORT_RADIUS_KM = 5
+# Decimales de la ubicacion de un reporte: 3 decimales son ~100 m, suficiente para el mapa
+# sin revelar el punto exacto (por ejemplo la casa) de quien lo publico
+REPORT_LOCATION_DECIMALS = 3
 
 
 def count_of(db: Session, report_id: uuid.UUID, vote: ReportVote) -> int:
@@ -65,9 +72,18 @@ def set_vote(db: Session, report_id: uuid.UUID, user_id: uuid.UUID, vote: Report
     )
 
 
+# Latitud y longitud del centro de una ubicacion (un punto o una zona) para el mapa de la app.
+# Se calcula en PostGIS: ST_Centroid saca el centro y ST_Y / ST_X la latitud y la longitud
+def center_of(db: Session, location, row_id_column, row_id: uuid.UUID) -> tuple[float | None, float | None]:
+    center = func.ST_Centroid(cast(location, Geometry))
+    row = db.execute(select(func.ST_Y(center), func.ST_X(center)).where(row_id_column == row_id)).first()
+    return (row[0], row[1]) if row else (None, None)
+
+
 # Convierte un reporte de la base de datos al formato de respuesta, con los votos del usuario actual
 def to_out(db: Session, report: CommunityReport, me: User) -> CommunityReportOut:
     mine = vote_of(db, report.id, me.id)
+    latitude, longitude = center_of(db, CommunityReport.location, CommunityReport.id, report.id)
     return CommunityReportOut(
         id=report.id,
         type=report.type.value,
@@ -78,6 +94,8 @@ def to_out(db: Session, report: CommunityReport, me: User) -> CommunityReportOut
         flagged_by_me=mine == ReportVote.flag,
         is_mine=report.user_id == me.id,
         expires_at=report.expires_at,
+        latitude=round(latitude, REPORT_LOCATION_DECIMALS) if latitude is not None else None,
+        longitude=round(longitude, REPORT_LOCATION_DECIMALS) if longitude is not None else None,
     )
 
 
@@ -103,18 +121,23 @@ def official_alerts(db: Session, latitude: float | None = None, longitude: float
     )
     if latitude is not None and longitude is not None:
         query = query.where(func.ST_Intersects(OfficialAlert.area, nearby(latitude, longitude)))
-    return [
-        OfficialAlertOut(
-            id=a.id,
-            source=a.source,
-            title=a.title,
-            description=a.description,
-            area_name=a.area_name,
-            severity=a.severity.value,
-            starts_at=a.starts_at,
-        )
-        for a in db.scalars(query)
-    ]
+    return [to_official_out(db, a) for a in db.scalars(query)]
+
+
+# Convierte una alerta oficial al formato de respuesta, con el centro de su zona para el mapa
+def to_official_out(db: Session, alert: OfficialAlert) -> OfficialAlertOut:
+    latitude, longitude = center_of(db, OfficialAlert.area, OfficialAlert.id, alert.id)
+    return OfficialAlertOut(
+        id=alert.id,
+        source=alert.source,
+        title=alert.title,
+        description=alert.description,
+        area_name=alert.area_name,
+        severity=alert.severity.value,
+        starts_at=alert.starts_at,
+        latitude=latitude,
+        longitude=longitude,
+    )
 
 
 @router.get("/official", response_model=list[OfficialAlertOut])

@@ -10,48 +10,19 @@ struct AlertsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if let error = viewModel.errorMessage {
-                    errorBanner(error)
-                }
-
-                if viewModel.hasLoaded {
-                    summaryCard
-                }
-
-                Section("Alertas oficiales") {
-                    scopePicker
-                    if viewModel.hasLoaded && viewModel.officialAlerts.isEmpty {
-                        Text(viewModel.officialScope == .myArea ? "No hay alertas oficiales en tu zona"
-                                                                : "No hay alertas oficiales vigentes en México")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(viewModel.officialAlerts) { alert in
-                        officialAlertRow(alert)
-                    }
-                }
-
-                Section("Reportes de vecinos") {
-                    categoryFilter
-                    if viewModel.hasLoaded && viewModel.filteredReports.isEmpty {
-                        Text(viewModel.selectedCategory == nil ? "No hay reportes cerca de ti" : "No hay reportes de esta categoría")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(viewModel.filteredReports) { report in
-                        communityReportRow(report)
-                            .swipeActions(edge: .trailing) {
-                                Button {
-                                    Task { await viewModel.toggleFalseFlag(report) }
-                                } label: {
-                                    Label(report.flaggedByMe ? "Quitar" : "Falso",
-                                          systemImage: report.flaggedByMe ? "flag.slash.fill" : "flag.fill")
-                                }
-                                .tint(report.flaggedByMe ? .gray : .orange)
-                            }
-                    }
+            // US-29: la misma informacion se puede ver como lista o como mapa
+            Group {
+                switch viewModel.displayMode {
+                case .list: alertsList
+                case .map: AlertsMapView(viewModel: viewModel)
                 }
             }
             .navigationTitle("Alertas")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    displayModePicker
+                }
+            }
             .task { await viewModel.load() }
             // Se regenera el resumen cuando cambian las alertas o los reportes; la tarea anterior se cancela
             .task(id: viewModel.summaryKey) { await viewModel.summarize() }
@@ -74,6 +45,62 @@ struct AlertsView: View {
             .sheet(isPresented: $showsNewReport) {
                 NewCommunityReportView(viewModel: viewModel)
             }
+        }
+    }
+
+    // Lista con el resumen, las alertas oficiales y los reportes de vecinos
+    private var alertsList: some View {
+        List {
+            if let error = viewModel.errorMessage {
+                errorBanner(error)
+            }
+
+            if viewModel.hasLoaded {
+                summaryCard
+            }
+
+            Section("Alertas oficiales") {
+                scopePicker
+                if viewModel.hasLoaded && viewModel.officialAlerts.isEmpty {
+                    Text(viewModel.officialScope == .myArea ? "No hay alertas oficiales en tu zona"
+                                                            : "No hay alertas oficiales vigentes en México")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(viewModel.officialAlerts) { alert in
+                    officialAlertRow(alert)
+                }
+            }
+
+            Section("Reportes de vecinos") {
+                categoryFilter
+                if viewModel.hasLoaded && viewModel.filteredReports.isEmpty {
+                    Text(viewModel.selectedCategory == nil ? "No hay reportes cerca de ti" : "No hay reportes de esta categoría")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(viewModel.filteredReports) { report in
+                    communityReportRow(report)
+                        .swipeActions(edge: .trailing) {
+                            Button {
+                                Task { await viewModel.toggleFalseFlag(report) }
+                            } label: {
+                                Label(report.flaggedByMe ? "Quitar" : "Falso",
+                                      systemImage: report.flaggedByMe ? "flag.slash.fill" : "flag.fill")
+                            }
+                            .tint(report.flaggedByMe ? .gray : .orange)
+                        }
+                }
+            }
+        }
+    }
+
+    // Boton para cambiar entre la lista y el mapa; muestra el icono del modo al que se va a cambiar
+    private var displayModePicker: some View {
+        let next: AlertsDisplayMode = viewModel.displayMode == .list ? .map : .list
+        return Button {
+            viewModel.selectedPinID = nil
+            viewModel.displayMode = next
+        } label: {
+            Label("Ver en \(next.rawValue.lowercased())", systemImage: next.icon)
         }
     }
 
