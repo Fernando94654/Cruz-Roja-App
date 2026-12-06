@@ -149,7 +149,7 @@ def test_reports_never_expose_the_author(client, people):
     report = client.get("/alerts/reports", headers=auth(beto)).json()[0]
     assert report["is_mine"] is False
     assert set(report) == {"id", "type", "title", "confirmations", "confirmed_by_me", "flags",
-                           "flagged_by_me", "is_mine", "expires_at"}
+                           "flagged_by_me", "is_mine", "expires_at", "latitude", "longitude"}
     assert ana.name not in str(report) and ana.email not in str(report)
 
 
@@ -159,3 +159,26 @@ def test_cannot_confirm_own_report_message(client, people):
     response = client.post(f"/alerts/reports/{rid}/confirm", headers=auth(ana))
     assert response.status_code == 409
     assert response.json()["detail"] == "No puedes confirmar tu propio reporte"
+
+
+# US-29: la app necesita las coordenadas para poner cada alerta y reporte en el mapa
+def test_official_alerts_include_center_of_their_zone(client, alerts):
+    centers = {a["title"]: (a["latitude"], a["longitude"]) for a in client.get("/alerts/official").json()}
+    # El centro de la caja de Monterrey (-100.5..-100.1, 25.5..25.9) es (25.7, -100.3)
+    assert centers["Lluvia en Monterrey"] == pytest.approx((25.7, -100.3))
+    assert centers["Frente frio en Veracruz"] == pytest.approx((19.2, -96.2))
+
+
+def test_reports_include_where_they_were_published(client, people):
+    ana, beto = people
+    # MTY es (25.6516, -100.2895); se redondea a 3 decimales (~100 m) para no revelar el punto exacto
+    rounded = (25.652, -100.29)
+    created = publish(client, ana, "Calle inundada", where=MTY)
+    assert (created["latitude"], created["longitude"]) == rounded
+
+    listed = client.get("/alerts/reports/near/%s/%s" % MTY, headers=auth(beto)).json()
+    assert (listed[0]["latitude"], listed[0]["longitude"]) == rounded
+
+    # Al votar, la respuesta sigue trayendo la ubicacion para no perder el pin del mapa
+    voted = client.post(f"/alerts/reports/{created['id']}/confirm", headers=auth(beto)).json()
+    assert (voted["latitude"], voted["longitude"]) == rounded
