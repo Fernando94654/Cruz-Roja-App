@@ -82,9 +82,7 @@ struct DependentProfileView: View {
     let dependentID: UUID
     let viewModel: DependentProfilesViewModel
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("qrIncludesContacts") private var qrIncludesContacts = false
     @State private var isEditing = false
-    @State private var showsQR = false
     @State private var confirmsDelete = false
 
     var body: some View {
@@ -92,9 +90,6 @@ struct DependentProfileView: View {
             if let dependent = viewModel.dependent(id: dependentID) {
                 List {
                     MedicalProfileDetailSections(profile: dependent.profile, relationship: dependent.relationship)
-                    MedicalProfileQRSection(profile: dependent.profile, includesContacts: $qrIncludesContacts) {
-                        showsQR = true
-                    }
                     Section {
                         Button("Eliminar familiar", role: .destructive) { confirmsDelete = true }
                     }
@@ -107,9 +102,6 @@ struct DependentProfileView: View {
                 }
                 .sheet(isPresented: $isEditing) {
                     EditDependentView(dependent: dependent, viewModel: viewModel)
-                }
-                .fullScreenCover(isPresented: $showsQR) {
-                    QRCodeView(name: dependent.fullName, text: dependent.profile.qrText(includeContacts: qrIncludesContacts))
                 }
                 .confirmationDialog(
                     "¿Eliminar el perfil de \(dependent.fullName)?",

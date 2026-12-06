@@ -14,7 +14,7 @@ struct SimpleModeTests {
         #expect(SimpleAction.actions(for: nil) == [.report, .call911])
     }
 
-    @Test func profileAddsTwoContactsAndTheQRInAFixedOrder() {
+    @Test func profileAddsTwoContactsInAFixedOrder() {
         let actions = SimpleAction.actions(for: profile(contacts: [
             EmergencyContact(name: "Ana López", relationship: "Hija", phone: "81 1234 5678"),
             EmergencyContact(name: "Jorge López", relationship: "Esposo", phone: "8110000003"),
@@ -25,7 +25,6 @@ struct SimpleModeTests {
             .call911,
             .callContact(name: "Ana López", relationship: "Hija", phone: "8112345678"),
             .callContact(name: "Jorge López", relationship: "Esposo", phone: "8110000003"),
-            .showMedicalQR,
         ])
     }
 
@@ -34,7 +33,7 @@ struct SimpleModeTests {
             EmergencyContact(name: "  ", relationship: "Hija", phone: "8112345678"),
             EmergencyContact(name: "Jorge", relationship: "", phone: "sin número"),
         ]))
-        #expect(actions == [.report, .call911, .showMedicalQR])
+        #expect(actions == [.report, .call911])
     }
 
     @Test func titlesAndPhoneLinks() {
@@ -50,6 +49,6 @@ struct SimpleModeTests {
     @Test func onlyReportAnd911AreEmergencyStyled() {
         #expect(SimpleAction.report.isEmergency)
         #expect(SimpleAction.call911.isEmergency)
-        #expect(!SimpleAction.showMedicalQR.isEmergency)
+        #expect(!SimpleAction.callContact(name: "Ana", relationship: "Hija", phone: "8112345678").isEmergency)
     }
 }

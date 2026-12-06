@@ -5,12 +5,11 @@ enum SimpleAction: Hashable, Sendable {
     case report
     case call911
     case callContact(name: String, relationship: String, phone: String)
-    case showMedicalQR
 
     // Only the first contacts get their own button so the screen stays short
     static let maxContacts = 2
 
-    /// Buttons in a fixed order: report, 911, up to two contacts, and the medical QR when there is a profile.
+    /// Buttons in a fixed order: report, 911 and up to two contacts when there is a profile.
     static func actions(for profile: MedicalProfile?) -> [SimpleAction] {
         var actions: [SimpleAction] = [.report, .call911]
         guard let profile else { return actions }
@@ -21,7 +20,6 @@ enum SimpleAction: Hashable, Sendable {
             .filter { !$0.name.isEmpty && !$0.phone.isEmpty }
             .prefix(maxContacts)
         actions += contacts.map { .callContact(name: $0.name, relationship: $0.relationship, phone: $0.phone) }
-        actions.append(.showMedicalQR)
         return actions
     }
 
@@ -31,7 +29,6 @@ enum SimpleAction: Hashable, Sendable {
         case .call911: "Llamar al 911"
         case let .callContact(name, relationship, _):
             relationship.isEmpty ? "Llamar a \(name)" : "Llamar a \(name) (\(relationship))"
-        case .showMedicalQR: "Mostrar mi información médica"
         }
     }
 
@@ -40,7 +37,6 @@ enum SimpleAction: Hashable, Sendable {
         case .report: "exclamationmark.triangle.fill"
         case .call911: "phone.fill"
         case .callContact: "person.fill"
-        case .showMedicalQR: "qrcode"
         }
     }
 
@@ -50,7 +46,6 @@ enum SimpleAction: Hashable, Sendable {
         case .report: "Te pediremos confirmar y tendrás 5 segundos para cancelar antes de enviar tu ubicación a Cruz Roja."
         case .call911: "Abre una llamada al número de emergencias."
         case .callContact: "Abre una llamada a tu contacto de emergencia."
-        case .showMedicalQR: "Muestra un código QR con tu información médica para el paramédico."
         }
     }
 
@@ -58,7 +53,7 @@ enum SimpleAction: Hashable, Sendable {
     var isEmergency: Bool {
         switch self {
         case .report, .call911: true
-        case .callContact, .showMedicalQR: false
+        case .callContact: false
         }
     }
 
@@ -67,7 +62,7 @@ enum SimpleAction: Hashable, Sendable {
         switch self {
         case .call911: PhoneNumber.callURL(EmergencyNumbers.emergency)
         case let .callContact(_, _, phone): PhoneNumber.callURL(phone)
-        case .report, .showMedicalQR: nil
+        case .report: nil
         }
     }
 }
