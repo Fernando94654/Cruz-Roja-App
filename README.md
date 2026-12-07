@@ -20,11 +20,11 @@ During an emergency, people are nervous. They don't know the exact address, they
 
 | Feature | What it solves | Owner |
 |---|---|---|
-| Emergency report | Type or dictate what happens. On-device AI fills the fields Cruz Roja asks for, and the operator gets the exact location by SMS. | Fernando Hernández |
+| Emergency report | Type or dictate what happens. On-device AI fills the fields Cruz Roja asks for, and the app then opens the phone with Cruz Roja Monterrey ready to call. | Fernando Hernández |
 | Medical profile | Blood type, allergies, conditions and medications travel with the emergency report, so paramedics know them before arriving. | Fernando Robles |
-| Guided first aid and Learn | Voice instructions step by step while the ambulance arrives, plus video lessons. | Luis Rosales |
+| Guided first aid and Learn | Voice instructions step by step while the ambulance arrives, plus video lessons and a short quiz written on the phone by Apple's AI. | Luis Rosales |
 | Family circle | Shared location and an "¿Estás bien?" check after an alert. | Daniel González |
-| Community alerts | Official alerts for your area and neighbor reports that others confirm. | Juan Gastelum |
+| Community alerts | Official alerts for your area and neighbor reports that others confirm, as a list or on a map. | Juan Gastelum |
 
 **Accessibility:** *Modo sencillo* (Perfil → Accesibilidad) replaces the tabs with one screen of large, high-contrast buttons for older adults: report an emergency with a single tap, call 911, or call an emergency contact. The SOS button also works with VoiceOver and Switch Control.
 
@@ -52,7 +52,7 @@ Then open `CruzRoja.xcodeproj` in Xcode and run the app. Test account: `user@exa
 
 - **iPhone app.** Talks to the Web API over HTTPS with JSON and a Bearer JWT.
 - **On the device.** AI report filling (Apple Foundation Models, with keyword rules as fallback), dictation and voice guidance, GPS and maps, the CPR camera coach, the first-aid search (Core ML) and offline copies of guides and profiles. These keep working with little or no connectivity.
-- **Operator.** The app opens the SMS composer with a share link. The Cruz Roja operator opens it in any browser and sees a server-rendered page (`/r/{token}`) with the report, the medical summary and a map. No app or login needed.
+- **Operator.** After the report is sent, the app opens the phone with the Cruz Roja Monterrey number ready to call. The saved report is also available in any browser, where the operator sees a server-rendered page (`/r/{token}`) with the report, the medical summary and a map. No app or login needed.
 - **Backend.** FastAPI on Uvicorn, PostgreSQL with PostGIS. Medical data is encrypted.
 
 ### iOS app
@@ -116,7 +116,7 @@ PostgreSQL with PostGIS, 17 tables. `users` is the central entity and almost eve
 2. **Fill.** `FallbackReportExtractor` checks whether Apple Intelligence is available. If it is, `FoundationModelReportExtractor` fills a `@Generable ReportDraft` (`@Guide` limits each field to the valid options) and writes a summary, all on the iPhone. If not, `RuleBasedReportExtractor` fills the fields with Spanish keywords and the screen says why.
 3. **Locate.** `CoreLocationService` returns one GPS fix and its address.
 4. **Send.** `SummaryView` posts to `POST /emergency-reports`, attaching the medical profile when the report is for the user. The API stores it with a PostGIS point and returns a `share_url` with a random token.
-5. **Operator.** The app opens the SMS composer with the summary and the link; `GET /r/{token}` shows the report, medical profile and map.
+5. **Operator.** The app opens the dialer with the Cruz Roja Monterrey number; `GET /r/{token}` shows the report, medical profile and map.
 6. **Ambulance.** `AmbulanceTracker` starts, and `AmbulanceStatusBar` shows the time left on the following screens.
 
 Design decisions: the AI runs on the device so the description never leaves the phone; keyword rules keep it working without Apple Intelligence; the SOS button needs a 3-second hold but also has an accessibility action, and *Modo sencillo* starts it with one tap. Code: `CruzRoja/Features/Emergency/`, `backend/app/routers/emergency_reports.py`.
@@ -147,7 +147,7 @@ Place the laptop beside the rescuer, about 1.5 m away at chest height, so both a
 
 ### Guides and lessons
 
-`GET /guides` returns the step-by-step emergency protocols; the app keeps its last copy and bundled guides for when it is offline. `GET /lessons` returns the YouTube lessons in order, each with an optional guide. The app plays them in `WKWebView` with YouTube's controls and stops the voice guidance when a video starts. Completed lessons are saved on the device first and synced when the user is signed in.
+`GET /guides` returns the step-by-step emergency protocols; the app keeps its last copy and bundled guides for when it is offline. `GET /lessons` returns the YouTube lessons in order, each with an optional guide. The app plays them in `WKWebView` with YouTube's controls and stops the voice guidance when a video starts. Completed lessons are saved on the device first and synced when the user is signed in. After a lesson that has a guide, the app asks Apple's on-device model to write three multiple-choice questions using only that lesson's texts; the person sees the right answer, an explanation and a score, and getting two of three completes the lesson. Phones without Apple Intelligence do not show the quiz.
 
 ## API reference
 
@@ -169,8 +169,8 @@ Interactive docs at `/docs` when the server runs. Endpoints marked 🔒 need `Au
 | POST | `/family/wellbeing-answer` 🔒 | Answer `{status: ok \| need_help}` |
 | DELETE | `/family/members/{id}` 🔒 | Remove someone (circle admin only) |
 | PUT | `/family/sharing` 🔒 | `{shares_location}` |
-| GET | `/alerts/official` · `/alerts/official/near/{lat}/{lon}` | Official alerts, all or near a point |
-| GET · POST | `/alerts/reports` · `/alerts/reports/near/{lat}/{lon}` | Community reports; POST creates one 🔒 |
+| GET | `/alerts/official` · `/alerts/official/near/{lat}/{lon}` | Official alerts with the center of their area (`latitude`, `longitude`), all or near a point |
+| GET · POST | `/alerts/reports` · `/alerts/reports/near/{lat}/{lon}` | Community reports with their approximate location (rounded to about 100 m); POST creates one 🔒 |
 | POST · DELETE | `/alerts/reports/{id}/confirm` · `/flag` 🔒 | Confirm a report or flag it as false, or undo it |
 | GET | `/guides` · `/lessons` · `/knowledge` | Public catalogs (503 if the database fails) |
 | GET · POST | `/lessons/completions` 🔒 | My completed lessons; POST `{lesson_ids}` marks them |
@@ -192,6 +192,43 @@ Medical profile validation: `full_name` required; `blood_type` one of `A+ A- B+ 
 
 Dependents use the same shape plus `relationship` (e.g. "Abuela").
 
+## Deploy
+
+**Database (Supabase)**
+
+1. Create a project at [supabase.com](https://supabase.com) and enable the `postgis` extension (Database → Extensions).
+2. Copy the **Session pooler** connection string (Connect → Session pooler). Change `postgresql://` to `postgresql+psycopg://` and add `?sslmode=require`.
+3. From your machine, apply the migrations:
+
+   ```bash
+   cd backend && source .venv/bin/activate
+   DATABASE_URL="<pooler url>" alembic upgrade head
+   ```
+
+**API (Render)**
+
+1. At [render.com](https://render.com), choose **New → Web Service** and connect this GitHub repository.
+2. Settings:
+   - Branch: `main`
+   - Root directory: `backend`
+   - Runtime: Python 3
+   - Build command: `pip install .`
+   - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - Region: Ohio (same as the Supabase region, `us-east-2`)
+   - Instance type: Free
+3. Environment variables:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Supabase session pooler URL from step 2 |
+   | `JWT_SECRET` | Random string: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+   | `MEDICAL_DATA_KEY` | Fernet key: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Keep it: without it the stored medical data can't be read |
+   | `PUBLIC_BASE_URL` | The service URL, e.g. `https://cruz-roja-app.onrender.com` (used in the operator report link) |
+   | `PYTHON_VERSION` | `3.12.8` |
+
+4. Click **Create Web Service**. Every push to `main` deploys again.
+5. Check `https://<service>.onrender.com/health` returns `{"status":"ok"}`, then set that URL as `APIConfig.baseURL` in the app.
+
 ## Development
 
 ```
@@ -205,7 +242,7 @@ Cruz-Roja-App/
 └── docker-compose.yml   local PostgreSQL + PostGIS
 ```
 
-- **Physical iPhone.** The simulator reaches `127.0.0.1`, a device doesn't: run `uvicorn app.main:app --host 0.0.0.0` and set `APIConfig.baseURL` to your Mac's LAN IP. Set `PUBLIC_BASE_URL` in `.env` to an address the operator's phone can reach, since it builds the SMS link.
+- **Physical iPhone.** The simulator reaches `127.0.0.1`, a device doesn't: run `uvicorn app.main:app --host 0.0.0.0` and set `APIConfig.baseURL` to your Mac's LAN IP. Set `PUBLIC_BASE_URL` in `.env` to an address the operator's phone can reach, since it builds the operator report link.
 - **Database shell.** `docker compose exec db psql -U enlace_vital -d enlace_vital`.
 - **iOS tests.** Cmd + U in Xcode.
 - **Backend tests.** They need a separate local database whose name ends in `_test`; the fixture creates it, runs the migrations, rolls back each test and drops it:
